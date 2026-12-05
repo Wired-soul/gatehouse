@@ -163,4 +163,6 @@ PROOF_OK
 - Added `rejectUnknownFields` + strict `requireInt` (no string `"5"`, no floats); validation tests.
 - Wrote `docs/COVERAGE.md` for SPEC through R1–R25 (+ later gaps).
 - Suite: 46 pass / 0 fail (~276s). secret-scan ok. check-compose healthy.
+- Pushed `ef674d2` to main. Open COVERAGE: R26–R43 gap; several partials (cancel refunds, R44 load, fuzz).
+- Step 2–3: copied Addendum A (cmp OK), SPEC Spec Changes, R49–R57 requirements, teams schema + CRUD + `visibleEvents`/`leadsEvent`, Music isolation tests. Suite 50 pass.
 

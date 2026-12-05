@@ -26,7 +26,10 @@ export type ErrorCode =
   | "already_checked_in"
   | "ticket_void"
   | "payload_too_large"
-  | "rate_limited";
+  | "rate_limited"
+  | "team_too_deep"
+  | "team_cycle"
+  | "team_not_empty";
 
 export class AppError extends Error {
   readonly statusCode: number;

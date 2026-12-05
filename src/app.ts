@@ -11,6 +11,7 @@ import { registerAuthRoutes } from "./routes/auth.js";
 import { registerEventRoutes } from "./routes/events.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerOrgRoutes } from "./routes/orgs.js";
+import { registerTeamRoutes } from "./routes/teams.js";
 import { registerUploadRoutes } from "./routes/uploads.js";
 
 export type AppOptions = {
@@ -65,6 +66,7 @@ export async function createApp(
   await registerHealthRoutes(app);
   await registerAuthRoutes(app);
   await registerOrgRoutes(app);
+  await registerTeamRoutes(app);
   await registerEventRoutes(app);
   await registerUploadRoutes(app);
 

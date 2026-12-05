@@ -14,6 +14,8 @@ const REQUIRED_TABLES = [
   "idempotency_keys",
   "webhooks",
   "webhook_deliveries",
+  "teams",
+  "team_members",
 ] as const;
 
 const R44_INDEXES = [
@@ -64,6 +66,24 @@ describe("remaining domain schema migration", () => {
        WHERE table_name = 'events' AND column_name = 'cover_bytes'`,
     );
     assert.equal(coverCol.rowCount, 1);
+
+    const teamIdCol = await db.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_name = 'events' AND column_name = 'team_id'`,
+    );
+    assert.equal(teamIdCol.rowCount, 1);
+
+    const webhookOwner = await db.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_name = 'webhooks' AND column_name = 'owner_user_id'`,
+    );
+    assert.equal(webhookOwner.rowCount, 1);
+
+    const teamRole = await db.query(
+      `SELECT 1 FROM pg_constraint
+       WHERE conrelid = 'team_members'::regclass AND contype = 'c'`,
+    );
+    assert.ok((teamRole.rowCount ?? 0) >= 1);
   });
 
   it("has indexes for R44 hot read routes", async () => {

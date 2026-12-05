@@ -378,6 +378,73 @@ Each org-scoped route includes a tenant check as it is built: cross-org / non-me
 
 ---
 
+## Addendum A — Teams
+
+### R49. Teams schema
+
+- **Kind:** explicit
+- **Source:** Addendum A; user Step 2
+- **Behavior:** Tables `teams` (`org_id`, `parent_team_id`, `depth`, name), `team_members` (unique team+user, role `lead`|`member`), `events.team_id` nullable FK, `webhooks.owner_user_id` nullable.
+- **Test:** Schema migration asserts tables/columns/constraints exist.
+
+### R50. Team list and get members
+
+- **Kind:** explicit
+- **Source:** `GET /api/orgs/{orgId}/teams`, `GET .../teams/{teamId}/members`
+- **Behavior:** Any org member lists teams (`id`, `name`, `parent_team_id`) and team members `{user, role}` paginated. Non-member → 404.
+- **Test:** Member lists; outsider 404.
+
+### R51. Create team (root vs child)
+
+- **Kind:** explicit
+- **Source:** Managing teams
+- **Behavior:** Root (`parent_team_id` omitted) → org owner only. Child → owner or lead of parent/ancestor. Depth max 5 (root=1); deeper → 400 `team_too_deep`. Success `201 {team}`.
+- **Test:** Owner creates root; lead creates child under own subtree; staff non-lead 403; depth 6 → team_too_deep.
+
+### R52. Patch / delete team
+
+- **Kind:** explicit
+- **Source:** PATCH/DELETE teams
+- **Behavior:** Org owner only. Rename/reparent in a transaction with `FOR UPDATE`. Self/descendant parent → 400 `team_cycle`. After move, deepest descendant depth >5 → 400 `team_too_deep`. Delete with children or events → 409 `team_not_empty`. Else 204.
+- **Test:** Cycle; move making leaf depth 6; delete blocked; successful delete.
+
+### R53. Team memberships
+
+- **Kind:** explicit
+- **Source:** Managing teams — members
+- **Behavior:** Target must be org member else 404. Owner adds/removes anywhere. Lead adds/removes only in subtree and only users already in that subtree; first team / last team only by owner (lead → 403, including self). Already in team → 409 `already_member`. Removing from org drops all team rows. Staff without manage right → 403; other-org team → 404.
+- **Test:** Owner first team; lead cannot first/last; lead subtree-only; already_member; org remove clears teams.
+
+### R54. Event visibility: `visibleEvents` / `leadsEvent`
+
+- **Kind:** explicit
+- **Source:** Permission rules 2–8; Words used
+- **Behavior:** One access module used by every event-scoped route and list. Owner: all. Staff in no team: all. Staff in ≥1 team: null-team events plus events in their teams' subtrees (recursive CTE). Never up or sideways. Hidden → 404; visible but forbidden → 403. Toronto Music cannot see Toronto or Toronto Sports.
+- **Test:** Permission matrix: owner, staff-no-team, staff-in-team, member, lead; 404 vs 403; Music isolation.
+
+### R55. Event `team_id` rules
+
+- **Kind:** explicit
+- **Source:** Events and teams
+- **Behavior:** `team_id` same org else 404. Create: staff in teams may set null or a covered team; staff in no team any org team. Move: owner, or lead of both current and new; leads cannot set null; else 403 if visible.
+- **Test:** Cross-org team 404; staff coverage on create; move matrix including lead null → 403.
+
+### R56. Lead powers (refunds, ledger, webhooks)
+
+- **Kind:** explicit
+- **Source:** Leads
+- **Behavior:** Lead refunds/ledger/webhooks only for events they lead. Ledger filtered + summary matches. Lead webhooks: `owner_user_id` set; fire only for led events at fire time; list/delete own only. Org-owner webhooks receive everything. Removed lead keeps webhooks that receive nothing until they lead again.
+- **Test:** Lead refund ok/403; ledger filter; webhook ownership (implemented with refunds/webhooks slices).
+
+### R57. New team error codes
+
+- **Kind:** explicit
+- **Source:** New error codes table
+- **Behavior:** 400 `team_too_deep`, `team_cycle`; 409 `team_not_empty`, `already_member` (team context).
+- **Test:** Covered by R51–R53.
+
+---
+
 ## Assumptions log (non-blocking)
 
 Recorded here and expanded in `docs/DECISIONS.md` when implemented:

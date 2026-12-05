@@ -20,7 +20,8 @@ export async function getTestDb(): Promise<Db> {
 
 export async function resetDb(db: Db): Promise<void> {
   await db.query(`
-    TRUNCATE login_rate_limits, login_failures, sessions, memberships, organizations, users
+    TRUNCATE login_rate_limits, login_failures, sessions,
+             team_members, teams, memberships, organizations, users
     RESTART IDENTITY CASCADE
   `);
 }

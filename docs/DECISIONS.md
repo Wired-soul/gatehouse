@@ -103,3 +103,10 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Context: After auth/orgs, later slices need events through webhooks without mid-slice schema thrash. R44 load paths need indexes early.
 - Decision: One idempotent `migrate()` SQL block also creates `events` (with `cover_bytes` / `cover_content_type`), `ticket_types`, `orders`, `order_items`, `tickets`, `waitlist_entries`, `ledger_entries`, `idempotency_keys`, `webhooks`, and `webhook_deliveries` (outbox), with FKs/uniques and indexes aimed at public event list/detail, order detail, org orders, attendees, ledger, and outbox polling.
 - Consequences: Boot always applies the full schema. Feature slices add application code against tables that already exist.
+
+### D13. Addendum A open readings
+
+- Status: accepted
+- Context: Addendum A nested teams; several details left to judgment.
+- Decision: Root depth=1 max=5. Depth after reparent is max depth of moved subtree. Staff in zero teams see all org events; staff in ≥1 team see null-team events plus subtree events only. `webhooks.owner_user_id` NULL = org-wide owner webhook; non-null = lead-owned. Removing org membership deletes that user's `team_members` rows for the org.
+- Consequences: Access module is the single source for event visibility; leads never widen access upward.

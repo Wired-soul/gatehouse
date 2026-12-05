@@ -208,14 +208,47 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
 CREATE INDEX IF NOT EXISTS idempotency_keys_created_idx
   ON idempotency_keys(created_at);
 
+-- Addendum A: nested teams (root depth = 1, max depth = 5).
+CREATE TABLE IF NOT EXISTS teams (
+  id TEXT PRIMARY KEY,
+  org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  parent_team_id TEXT REFERENCES teams(id) ON DELETE RESTRICT,
+  name TEXT NOT NULL,
+  depth INTEGER NOT NULL CHECK (depth >= 1 AND depth <= 5),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT teams_parent_same_org CHECK (parent_team_id IS DISTINCT FROM id)
+);
+
+CREATE INDEX IF NOT EXISTS teams_org_created_idx
+  ON teams(org_id, created_at ASC, id ASC);
+CREATE INDEX IF NOT EXISTS teams_parent_idx ON teams(parent_team_id);
+
+CREATE TABLE IF NOT EXISTS team_members (
+  team_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('lead', 'member')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (team_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS team_members_user_idx ON team_members(user_id);
+
+ALTER TABLE events
+  ADD COLUMN IF NOT EXISTS team_id TEXT REFERENCES teams(id) ON DELETE RESTRICT;
+CREATE INDEX IF NOT EXISTS events_team_id_idx ON events(team_id);
+
 CREATE TABLE IF NOT EXISTS webhooks (
   id TEXT PRIMARY KEY,
   org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
   url TEXT NOT NULL,
   event_types TEXT[] NOT NULL,
   secret TEXT NOT NULL,
+  owner_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE webhooks
+  ADD COLUMN IF NOT EXISTS owner_user_id TEXT REFERENCES users(id) ON DELETE SET NULL;
 
 CREATE INDEX IF NOT EXISTS webhooks_org_created_idx
   ON webhooks(org_id, created_at ASC, id ASC);

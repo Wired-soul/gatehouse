@@ -327,6 +327,12 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
       }
 
       await client.query(
+        `DELETE FROM team_members
+         WHERE user_id = $2
+           AND team_id IN (SELECT id FROM teams WHERE org_id = $1)`,
+        [orgId, userId],
+      );
+      await client.query(
         `DELETE FROM memberships WHERE org_id = $1 AND user_id = $2`,
         [orgId, userId],
       );

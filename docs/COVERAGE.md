@@ -112,3 +112,19 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Cover without auth → 401 before body | R39 | cover without auth returns 401 | done |
 | Dockerfile `npm ci` + lockfile | D9a | compose build / package-lock present | done |
 | Login always argon2.verify (dummy hash) | D9a | login identical messages | done |
+
+## Addendum A
+
+| Spec line / rule | R | Test name | Status |
+| --- | --- | --- | --- |
+| teams + team_members tables; events.team_id; webhooks.owner_user_id | R49 | schema migration teams columns | done |
+| GET teams / team members paginated | R50 | teams list/members in R53/R54 flows | done |
+| Create root (owner) / child (lead subtree); depth ≤5 | R51 | depth + staff/lead create tests | done |
+| PATCH/DELETE owner; cycle; deepest-after-move; team_not_empty | R52 | depth, cycle, not_empty | done |
+| Memberships: org member, first/last owner-only, subtree lead, already_member | R53 | first/last owner-only; already_member; org remove clears | done |
+| visibleEvents / leadsEvent recursive CTE; Music isolation; 404 vs 403 | R54 | Music cannot see Toronto or Sports | done |
+| Event team_id same org; create/move rules | R55 | lead cannot set null; Music isolation create | done |
+| Lead refunds/ledger/webhooks scoped | R56 | — | gap |
+| Error codes team_too_deep, team_cycle, team_not_empty | R57 | depth/cycle/not_empty tests | done |
+| POST/GET/PATCH/DELETE team endpoints table | R50–R53 | teams route tests | done |
+| Cover / order / attendee lists filtered by visibility | R54 | — | gap |

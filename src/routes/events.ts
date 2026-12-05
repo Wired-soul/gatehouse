@@ -8,6 +8,12 @@ import {
   requireOwner,
   requireStaffOrOwner,
 } from "../orgs/access.js";
+import {
+  coversTeam,
+  leadsEvent,
+  requireVisibleEvent,
+  visibleEventsSql,
+} from "../orgs/teams-access.js";
 import { encodeCursor, parsePagination } from "../pagination.js";
 import {
   assertEndsAfterStarts,
@@ -33,6 +39,7 @@ type EventRow = {
   ends_at: Date | string;
   status: "draft" | "published" | "cancelled";
   cover_bytes: Buffer | null;
+  team_id: string | null;
   created_at: Date | string;
 };
 
@@ -70,6 +77,7 @@ function serializeEvent(row: EventRow) {
     ends_at: toIsoZ(row.ends_at),
     status: row.status,
     cover_url: coverUrl(row),
+    team_id: row.team_id,
   };
 }
 
@@ -102,7 +110,7 @@ async function loadEvent(
   const result = await app.db.query<EventRow>(
     `SELECT id, org_id, title, description, timezone,
             starts_at_local, ends_at_local, starts_at, ends_at,
-            status, cover_bytes, created_at
+            status, cover_bytes, team_id, created_at
      FROM events WHERE id = $1`,
     [eventId],
   );
@@ -132,7 +140,7 @@ export async function registerEventRoutes(
   app.post("/api/orgs/:orgId/events", async (req, reply) => {
     const user = await userFromBearer(app.db, req.headers.authorization);
     const { orgId } = req.params as { orgId: string };
-    await requireStaffOrOwner(app.db, orgId, user.id);
+    const membership = await requireStaffOrOwner(app.db, orgId, user.id);
 
     const body = requireObject(req.body);
     rejectUnknownFields(body, [
@@ -158,6 +166,25 @@ export async function registerEventRoutes(
       max: 40,
     });
 
+    let teamId: string | null = null;
+    if ("team_id" in body) {
+      if (body.team_id === null) {
+        teamId = null;
+      } else {
+        teamId = requireString(body, "team_id", { min: 1, max: 128 });
+        const team = await app.db.query(
+          `SELECT 1 FROM teams WHERE id = $1 AND org_id = $2`,
+          [teamId, orgId],
+        );
+        if ((team.rowCount ?? 0) === 0) {
+          throw new AppError(404, "not_found", "Resource not found");
+        }
+      }
+    }
+    if (!(await coversTeam(app.db, membership, teamId))) {
+      throw new AppError(403, "forbidden", "Forbidden");
+    }
+
     assertIanaZone(timezone);
     const starts = localToUtc(startsAtLocal, timezone);
     const ends = localToUtc(endsAtLocal, timezone);
@@ -167,8 +194,8 @@ export async function registerEventRoutes(
     await app.db.query(
       `INSERT INTO events (
          id, org_id, title, description, timezone,
-         starts_at_local, ends_at_local, starts_at, ends_at, status
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft')`,
+         starts_at_local, ends_at_local, starts_at, ends_at, status, team_id
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft',$10)`,
       [
         id,
         orgId,
@@ -179,6 +206,7 @@ export async function registerEventRoutes(
         ends.local,
         starts.utcIso,
         ends.utcIso,
+        teamId,
       ],
     );
 
@@ -189,26 +217,30 @@ export async function registerEventRoutes(
   app.get("/api/orgs/:orgId/events", async (req, reply) => {
     const user = await userFromBearer(app.db, req.headers.authorization);
     const { orgId } = req.params as { orgId: string };
-    await requireMembership(app.db, orgId, user.id);
+    const membership = await requireMembership(app.db, orgId, user.id);
 
     const { limit, cursor } = parsePagination(
       req.query as Record<string, unknown>,
     );
     const params: unknown[] = [orgId];
-    let where = `org_id = $1`;
+    const vis = await visibleEventsSql(app.db, membership, "e", 2);
+    params.push(...vis.params);
+    let where = `e.org_id = $1 AND (${vis.sql})`;
+    let paramN = params.length;
     if (cursor) {
       params.push(cursor.createdAt, cursor.id);
-      where += ` AND (created_at, id) > ($2::timestamptz, $3::text)`;
+      where += ` AND (e.created_at, e.id) > ($${paramN + 1}::timestamptz, $${paramN + 2}::text)`;
+      paramN += 2;
     }
     params.push(limit + 1);
 
     const result = await app.db.query<EventRow>(
-      `SELECT id, org_id, title, description, timezone,
-              starts_at_local, ends_at_local, starts_at, ends_at,
-              status, cover_bytes, created_at
-       FROM events
+      `SELECT e.id, e.org_id, e.title, e.description, e.timezone,
+              e.starts_at_local, e.ends_at_local, e.starts_at, e.ends_at,
+              e.status, e.cover_bytes, e.team_id, e.created_at
+       FROM events e
        WHERE ${where}
-       ORDER BY created_at ASC, id ASC
+       ORDER BY e.created_at ASC, e.id ASC
        LIMIT $${params.length}`,
       params,
     );
@@ -233,12 +265,13 @@ export async function registerEventRoutes(
       orgId: string;
       eventId: string;
     };
-    await requireMembership(app.db, orgId, user.id);
+    const membership = await requireMembership(app.db, orgId, user.id);
 
     const event = await loadEvent(app, eventId);
     if (!event || event.org_id !== orgId) {
       throw new AppError(404, "not_found", "Resource not found");
     }
+    await requireVisibleEvent(app.db, membership, event.team_id);
 
     const types = await app.db.query<TicketTypeRow>(
       `SELECT * FROM ticket_types WHERE event_id = $1
@@ -260,12 +293,13 @@ export async function registerEventRoutes(
       orgId: string;
       eventId: string;
     };
-    await requireStaffOrOwner(app.db, orgId, user.id);
+    const membership = await requireStaffOrOwner(app.db, orgId, user.id);
 
     const event = await loadEvent(app, eventId);
     if (!event || event.org_id !== orgId) {
       throw new AppError(404, "not_found", "Resource not found");
     }
+    await requireVisibleEvent(app.db, membership, event.team_id);
     if (event.status === "cancelled") {
       throw new AppError(409, "event_cancelled", "Event is cancelled");
     }
@@ -284,6 +318,7 @@ export async function registerEventRoutes(
     let timezone = event.timezone;
     let startsAtLocal = event.starts_at_local;
     let endsAtLocal = event.ends_at_local;
+    let teamId = event.team_id;
 
     if ("title" in body) {
       title = requireString(body, "title", { min: 1, max: 500 });
@@ -307,6 +342,37 @@ export async function registerEventRoutes(
     if ("ends_at_local" in body) {
       endsAtLocal = requireString(body, "ends_at_local", { min: 1, max: 40 });
     }
+    if ("team_id" in body) {
+      if (body.team_id === null) {
+        teamId = null;
+      } else {
+        teamId = requireString(body, "team_id", { min: 1, max: 128 });
+        const team = await app.db.query(
+          `SELECT 1 FROM teams WHERE id = $1 AND org_id = $2`,
+          [teamId, orgId],
+        );
+        if ((team.rowCount ?? 0) === 0) {
+          throw new AppError(404, "not_found", "Resource not found");
+        }
+      }
+      if (teamId !== event.team_id) {
+        if (membership.role !== "owner") {
+          const leadsCurrent = await leadsEvent(
+            app.db,
+            orgId,
+            user.id,
+            event.team_id,
+          );
+          const leadsNew =
+            teamId === null
+              ? false
+              : await leadsEvent(app.db, orgId, user.id, teamId);
+          if (teamId === null || !leadsCurrent || !leadsNew) {
+            throw new AppError(403, "forbidden", "Forbidden");
+          }
+        }
+      }
+    }
 
     const starts = localToUtc(startsAtLocal, timezone);
     const ends = localToUtc(endsAtLocal, timezone);
@@ -316,8 +382,8 @@ export async function registerEventRoutes(
       `UPDATE events SET
          title = $1, description = $2, timezone = $3,
          starts_at_local = $4, ends_at_local = $5,
-         starts_at = $6, ends_at = $7
-       WHERE id = $8`,
+         starts_at = $6, ends_at = $7, team_id = $8
+       WHERE id = $9`,
       [
         title,
         description,
@@ -326,6 +392,7 @@ export async function registerEventRoutes(
         ends.local,
         starts.utcIso,
         ends.utcIso,
+        teamId,
         eventId,
       ],
     );
@@ -339,12 +406,13 @@ export async function registerEventRoutes(
       orgId: string;
       eventId: string;
     };
-    await requireStaffOrOwner(app.db, orgId, user.id);
+    const membership = await requireStaffOrOwner(app.db, orgId, user.id);
 
     const event = await loadEvent(app, eventId);
     if (!event || event.org_id !== orgId) {
       throw new AppError(404, "not_found", "Resource not found");
     }
+    await requireVisibleEvent(app.db, membership, event.team_id);
     if (event.status === "cancelled") {
       throw new AppError(409, "event_cancelled", "Event is cancelled");
     }
@@ -386,7 +454,7 @@ export async function registerEventRoutes(
       const locked = await client.query<EventRow>(
         `SELECT id, org_id, title, description, timezone,
                 starts_at_local, ends_at_local, starts_at, ends_at,
-                status, cover_bytes, created_at
+                status, cover_bytes, team_id, created_at
          FROM events WHERE id = $1 FOR UPDATE`,
         [eventId],
       );
@@ -440,12 +508,13 @@ export async function registerEventRoutes(
         orgId: string;
         eventId: string;
       };
-      await requireStaffOrOwner(app.db, orgId, user.id);
+      const membership = await requireStaffOrOwner(app.db, orgId, user.id);
 
       const event = await loadEvent(app, eventId);
       if (!event || event.org_id !== orgId) {
         throw new AppError(404, "not_found", "Resource not found");
       }
+      await requireVisibleEvent(app.db, membership, event.team_id);
       if (event.status === "cancelled") {
         throw new AppError(409, "event_cancelled", "Event is cancelled");
       }
@@ -513,12 +582,13 @@ export async function registerEventRoutes(
         eventId: string;
         ttId: string;
       };
-      await requireStaffOrOwner(app.db, orgId, user.id);
+      const membership = await requireStaffOrOwner(app.db, orgId, user.id);
 
       const event = await loadEvent(app, eventId);
       if (!event || event.org_id !== orgId) {
         throw new AppError(404, "not_found", "Resource not found");
       }
+      await requireVisibleEvent(app.db, membership, event.team_id);
       if (event.status === "cancelled") {
         throw new AppError(409, "event_cancelled", "Event is cancelled");
       }
