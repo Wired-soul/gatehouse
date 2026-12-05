@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+describe("R8/R9 compose contract", () => {
+  const compose = readFileSync(join(root, "docker-compose.yml"), "utf8");
+
+  it("R8 sets Gatehouse env defaults on the app service", () => {
+    assert.match(compose, /ORDER_HOLD_SECONDS: "\$\{ORDER_HOLD_SECONDS:-600\}"/);
+    assert.match(
+      compose,
+      /WEBHOOK_RETRY_BASE_SECONDS: "\$\{WEBHOOK_RETRY_BASE_SECONDS:-2\}"/,
+    );
+    assert.match(compose, /WEBHOOK_ALLOWED_HOSTS: "\$\{WEBHOOK_ALLOWED_HOSTS:-\}"/);
+    assert.match(compose, /PORT: "\$\{PORT:-8080\}"/);
+  });
+
+  it("R9 persists Postgres across restart via a named volume", () => {
+    assert.match(compose, /pgdata:/);
+    assert.match(compose, /pgdata:\/var\/lib\/postgresql\/data/);
+  });
+
+  it("R47 only defines app and db services", () => {
+    assert.match(compose, /^  app:/m);
+    assert.match(compose, /^  db:/m);
+    assert.doesNotMatch(compose, /^  redis:/m);
+    assert.doesNotMatch(compose, /^  worker:/m);
+  });
+});
+

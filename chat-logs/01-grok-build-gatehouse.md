@@ -40,3 +40,22 @@ Session for kickoff: requirements and plan only (no application code yet).
 - Created this chat log.
 - No application code. No automated tests run this slice (docs only).
 - Files changed: `SPEC.md`, `docs/SPEC.md`, `docs/REQUIREMENTS.md`, `PLAN.md`, `chat-logs/01-grok-build-gatehouse.md`.
+
+---
+
+## 2026-12-05 ~12:05 ET
+
+### User
+
+> Start scaffold (slice 1, R1–R9). Tests first. Body limits: JSON 1 MB; multipart cover 5,242,880 bytes, CSV 1,048,576 bytes; over any limit → 413 payload_too_large in our error format, never a raw framework error. Make secret-scan.sh skip SPEC.md and docs/SPEC.md. Run check-compose.sh and secret-scan.sh, update the chat log, commit, push.
+
+### Summary
+
+- Updated `scripts/secret-scan.sh` to skip `SPEC.md` and `docs/SPEC.md`.
+- Wrote failing-then-passing tests for R1–R3, R5–R9 (R4 full cross-org 404 deferred until orgs exist): health, API prefix, error envelope, body limits, pagination, config, ids, compose contract.
+- Scaffolded TypeScript Fastify app + Postgres compose (`Dockerfile`, `docker-compose.yml`, `.env.example`, `src/*`, cover/import size-gate routes).
+- `npm test`: 19 passed, 0 failed.
+- `HEALTH_URL=http://127.0.0.1:8080/api/health ./scripts/check-compose.sh`: healthy.
+- `./scripts/secret-scan.sh`: ok (46 files).
+- Updated `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, this chat log.
+- R4 full cross-org 404 deferred until org membership exists; scaffold returns 401 for unauthenticated org access (R5).

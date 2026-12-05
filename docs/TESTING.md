@@ -16,11 +16,11 @@ For each requirement id:
 
 ## Test command
 
-_Fill in once the stack is chosen._
-
 ```bash
-# example: the project's test command
+npm test
 ```
+
+Uses Node's built-in test runner with `tsx` (`test/**/*.test.ts`). Prefer `app.inject` so tests do not need a live port.
 
 ## What to cover
 
@@ -43,8 +43,14 @@ Wrong bodies and `5xx` responses are bugs. Write the counts in the README.
 
 | Check | Command |
 | --- | --- |
-| Compose and health | `HEALTH_URL=http://127.0.0.1:8080/health ./scripts/check-compose.sh` |
+| Compose and health | `HEALTH_URL=http://127.0.0.1:8080/api/health ./scripts/check-compose.sh` |
 | Status codes under concurrency | `./scripts/load-check.sh URL CONCURRENCY REQUESTS` |
 | Keys and tokens | `./scripts/secret-scan.sh` |
+
+## Slice coverage
+
+| Slice | Requirement ids | Notes |
+| --- | --- | --- |
+| Scaffold | R1–R3, R5–R9 (R4 full authz with orgs deferred) | Health, errors, body limits, pagination helper, env/compose, opaque ids |
 
 `check-compose.sh` tears the stack down when it finishes.

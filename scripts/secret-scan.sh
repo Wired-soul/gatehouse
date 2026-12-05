@@ -60,6 +60,7 @@ scanned=0
 for f in "${files[@]}"; do
   [[ -f "$f" ]] || continue
   case "$f" in
+    SPEC.md|docs/SPEC.md) continue ;;
     *.png|*.jpg|*.jpeg|*.gif|*.webp|*.pdf|*.zip|*.gz|*.woff|*.woff2|*.ico) continue ;;
   esac
   size="$(wc -c < "$f" | tr -d '[:space:]')"
