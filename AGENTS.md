@@ -74,3 +74,7 @@ Stop feature work. Then, in order:
 ## Chat logs
 
 Export coding-session transcripts into `chat-logs/` before submission. See `chat-logs/README.md`. Scan them before committing.
+
+## Services
+
+- Only two containers in docker-compose.yml: app and db (Postgres). No Redis, queues, or object storage. Rate limits, idempotency keys, the webhook outbox, and cover images live in Postgres.
