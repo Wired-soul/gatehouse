@@ -38,8 +38,8 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Error code `sales_closed` | R26 | — | gap |
 | Error code `idempotency_conflict` | R27 | idempotency replay/conflict | done |
 | Error code `invalid_order_state` | R28 | double pay; pay after expiry | done |
-| Error code `already_refunded` | R32 | — | gap |
-| Error code `ticket_checked_in` | R32 | — | gap |
+| Error code `already_refunded` | R32 | staff forbidden; already_refunded; ticket_checked_in | done |
+| Error code `ticket_checked_in` | R32 | staff forbidden; already_refunded; ticket_checked_in | done |
 | Error code `not_sold_out` | R34 | — | gap |
 | Error code `already_on_waitlist` | R34 | — | gap |
 | Error code `already_checked_in` | R35 | — | gap |
@@ -102,8 +102,8 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | R28 pay/cancel authz 403 staff 404 outsider | R28 | staff/owner 403 outsider 404 | done |
 | R29 cancel releases; pay after expiry 409 | R29 | cancel releases; expiry marks expired | done |
 | Webhook URL private/loopback/metadata block | R42 | — | gap |
-| Refunds + ledger | R32–R33 | — | gap |
-| Lead refunds/ledger scoped | R56 | — | gap |
+| Refunds + ledger | R32–R33 | partial/full; concurrent buy/refund summary | done |
+| Lead refunds/ledger scoped | R56 | lead refunds led; 403 unled; 404 hidden; concurrent key | done |
 | Waitlist promote | R34 | — | gap |
 | Check-in + attendees | R35–R36 | — | gap |
 | CSV import/export | R37–R38 | — | gap |
@@ -111,6 +111,7 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Webhooks HMAC / retries / SSRF | R40–R43 | — | gap |
 | Load p95 < 500ms R44 routes | R44 | schema indexes present; load-check later | partial |
 | No secret leakage | R45 | secret-scan script | partial |
+| Safe HTTP headers (nosniff, no-referrer, DENY; no-store with Auth) | R45 | security-headers tests | done |
 | Malformed input never 500 | R46 | malformed JSON test | partial |
 | Two containers only; durable side state in Postgres | R47 | compose contract + schema | done |
 | Stack TypeScript + Fastify + Postgres | R48 | Dockerfile / compose | done |
@@ -132,7 +133,7 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Memberships: org member, first/last owner-only, subtree lead, already_member | R53 | first/last owner-only; already_member; org remove clears | done |
 | visibleEvents / leadsEvent recursive CTE; Music isolation; 404 vs 403 | R54 | Music cannot see Toronto or Sports | done |
 | Event team_id same org; create/move rules | R55 | lead move between led teams; uncovered create 403; lead null 403 | done |
-| Lead refunds/ledger/webhooks scoped | R56 | — | gap |
+| Lead refunds/ledger scoped (webhooks later) | R56 | lead refunds/ledger test | done |
 | First team / last team owner-only | R53 | first/last owner-only test | done |
 | Error codes team_too_deep, team_cycle, team_not_empty | R57 | depth/cycle/not_empty tests | done |
 | POST/GET/PATCH/DELETE team endpoints table | R50–R53 | teams route tests | done |

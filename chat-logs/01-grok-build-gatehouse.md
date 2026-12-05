@@ -169,3 +169,17 @@ PROOF_OK
 - Prep: R45 DATABASE_URL from env only; R55 move test; forceConsistentCasingInFileNames; quoted test glob.
 - Slice 1 Orders R26–R31: 404 before idempotency, advisory-lock concurrent keys, FOR UPDATE stock, pay/cancel authz, expiry sweeper + promote helper, 50-parallel oversell.
 
+---
+
+## 2026-12-05 ~15:32 ET
+
+### User
+
+> Steer: second worktree held 5432; flaky failures not real. Bring up test compose, full suite clean, then commit refunds. Add security headers in onSend (nosniff, no-referrer, DENY, no-store with Authorization). Test, commit with refunds, push main, keep going. Also: idempotency replay before sales_closed on POST orders as its own commit after refunds.
+
+### Summary
+
+- Slice 2 Refunds R32–R33 + R56 lead scoped ledger/refunds; ticket_checked_in; concurrent same-key refund; teams-access on event-scoped refund routes.
+- Security headers via Fastify onSend + tests.
+- Next: orders idempotency-before-sales_closed as separate commit, then waitlist.
+

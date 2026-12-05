@@ -104,6 +104,13 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Decision: One idempotent `migrate()` SQL block also creates `events` (with `cover_bytes` / `cover_content_type`), `ticket_types`, `orders`, `order_items`, `tickets`, `waitlist_entries`, `ledger_entries`, `idempotency_keys`, `webhooks`, and `webhook_deliveries` (outbox), with FKs/uniques and indexes aimed at public event list/detail, order detail, org orders, attendees, ledger, and outbox polling.
 - Consequences: Boot always applies the full schema. Feature slices add application code against tables that already exist.
 
+### D15. Security headers via onSend
+
+- Status: accepted
+- Context: Spec hardening asks for usual safe HTTP headers without a reverse proxy.
+- Decision: Fastify `onSend` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` on every response; `Cache-Control: no-store` only when the request carried `Authorization`.
+- Consequences: Public health stays cacheable by intermediaries; authenticated responses are not stored.
+
 ### D14. DATABASE_URL required in process env (no hardcoded fallback)
 
 - Status: accepted

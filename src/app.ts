@@ -12,6 +12,7 @@ import { registerEventRoutes } from "./routes/events.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerOrderRoutes } from "./routes/orders.js";
 import { registerOrgRoutes } from "./routes/orgs.js";
+import { registerRefundRoutes } from "./routes/refunds.js";
 import { registerTeamRoutes } from "./routes/teams.js";
 import { registerUploadRoutes } from "./routes/uploads.js";
 
@@ -52,6 +53,16 @@ export async function createApp(
   app.decorate("config", config);
   app.decorate("db", opts.db);
 
+  app.addHook("onSend", async (req, reply, payload) => {
+    reply.header("X-Content-Type-Options", "nosniff");
+    reply.header("Referrer-Policy", "no-referrer");
+    reply.header("X-Frame-Options", "DENY");
+    if (req.headers.authorization) {
+      reply.header("Cache-Control", "no-store");
+    }
+    return payload;
+  });
+
   await app.register(multipart, {
     limits: {
       // High ceiling so auth/membership run before per-route size checks.
@@ -70,6 +81,7 @@ export async function createApp(
   await registerTeamRoutes(app);
   await registerEventRoutes(app);
   await registerOrderRoutes(app);
+  await registerRefundRoutes(app);
   await registerUploadRoutes(app);
 
   app.setNotFoundHandler((_req, reply) => {
