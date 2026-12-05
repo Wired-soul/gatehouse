@@ -50,9 +50,9 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 
 ### D6. Compose works with no `.env`
 
-- Status: accepted
+- Status: accepted (superseded in part by D17)
 - Context: Judges run `docker compose up` from a fresh clone with no `.env`. The template required `POSTGRES_PASSWORD` and a present `env_file`, which failed that path.
-- Decision: Default `POSTGRES_PASSWORD` to `change-me` in both the db service and the app `DATABASE_URL`. Set `env_file` to `{ path: .env, required: false }`. Keep `curl` in the runtime image for the `/api/health` healthcheck.
+- Decision: Default `POSTGRES_PASSWORD` to `change-me` in both the db service and the app `DATABASE_URL`. Keep `curl` in the runtime image for the `/api/health` healthcheck. (D17 later drops `env_file` entirely.)
 - Consequences: A clean clone starts with zero setup. Local `.env` can still override. Default password is a known placeholder, fine for the event scoring environment.
 
 ### D7. Postgres port only in test compose override

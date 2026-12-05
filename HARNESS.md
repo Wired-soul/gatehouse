@@ -2,38 +2,48 @@
 
 ## Builder setup
 
-- **Grok Build agent** on macOS, working in one main chat (“Project kickoff”) on `main`, building Gatehouse in requirement slices.
-- **AI assistant** used for planning, spec review, and addendum readings (not the slice committer).
-- **Docs helper** (“Gatehouse docs”) in a separate git worktree (`~/gatehouse-docs` on branch `docs/readme-harness`) that only writes submission docs and never edits the main working tree.
+- **Grok Build agent** on macOS, working primarily on `main`, building Gatehouse in requirement slices under the rules in **`AGENTS.md`** (source of truth).
+- A separate docs worktree previously produced branch `docs/readme-harness` (root `README.md`, `HARNESS.md`, `DECISIONS.md`); that branch was merged into `main` at feature freeze.
+- Cursor always-on rule: `.cursor/rules/harness.mdc` → follow `AGENTS.md`.
 
-## Harness files
+## Agent entrypoints
 
 | Path | What it does |
 | --- | --- |
-| `AGENTS.md` | Source of truth for agent rules: compose-only run path, test-first slices, security, mid-event twist procedure, definition of done. |
-| `CLAUDE.md` | Short pointer that tells agents to follow `AGENTS.md`. |
-| `PLAN.md` | Day plan: data model, route build order, tests per slice, assumed readings. |
-| `.cursor/rules/harness.mdc` | Always-on Cursor rule: follow `AGENTS.md`, write SPEC/REQUIREMENTS before app code, keep compose working. |
-| `prompts/01-kickoff.md` | Paste-at-start prompt: write SPEC/REQUIREMENTS, scaffold from templates, then slice build. |
-| `prompts/02-twist.md` | Paste when an addendum arrives: stop features, re-read spec, diff requirements, tests then code. |
-| `prompts/03-hardening.md` | Late-day hardening pass: fix gaps, no new features. |
-| `prompts/04-submission.md` | Pre-deadline checklist for compose, tests, scans, docs, chat-logs, public repo. |
-| `templates/Dockerfile.example` | Starting Dockerfile pattern (non-root, health-oriented) copied/adapted into root `Dockerfile`. |
-| `templates/docker-compose.example.yml` | Starting compose pattern (app + db) adapted into root `docker-compose.yml`. |
-| `scripts/check-compose.sh` | Fresh `docker compose up`, poll health URL, tear down; exits non-zero on failure. |
+| `AGENTS.md` | Source of truth: compose-only run path, test-first slices, security, twist procedure, definition of done. |
+| `CLAUDE.md` | Short pointer: follow `AGENTS.md`. |
+| `.cursor/rules/harness.mdc` | Always-on Cursor rule mirroring `AGENTS.md`. |
+| `PLAN.md` | Day plan: data model, route build order, tests per slice. |
+
+## Prompts, templates, scripts, chat logs
+
+| Path | What it does |
+| --- | --- |
+| `prompts/01-kickoff.md` | Paste-at-start: SPEC/REQUIREMENTS, scaffold, then slices. |
+| `prompts/02-twist.md` | Paste on addendum: stop features, diff requirements, tests then code. |
+| `prompts/03-hardening.md` | Late-day hardening; no new features. |
+| `prompts/04-submission.md` | Pre-deadline checklist: compose, tests, scans, docs, chat-logs. |
+| `templates/Dockerfile.example` | Non-root Dockerfile pattern adapted into root `Dockerfile`. |
+| `templates/docker-compose.example.yml` | App + db pattern adapted into root `docker-compose.yml`. |
+| `scripts/check-compose.sh` | Fresh `docker compose up`, poll health, tear down. |
 | `scripts/secret-scan.sh` | Greps the worktree for keys/tokens/emails; run before commits. |
-| `scripts/load-check.sh` | Parallel curl status-code counts against a localhost URL under load. |
-| `chat-logs/README.md` | How to name and sanitize coding-session transcripts for submission. |
-| `chat-logs/01-grok-build-gatehouse.md` | Exported Grok Build coding session transcript. |
+| `scripts/load-check.sh` | Parallel curl status counts under load. |
+| `chat-logs/README.md` | How to name and sanitize coding-session transcripts. |
+| `chat-logs/01-grok-build-gatehouse.md` | Exported coding session transcript. |
+
+## Spec and docs
+
+| Path | What it does |
+| --- | --- |
 | `docs/SPEC.md` / `SPEC.md` | Spec text, verbatim (root copy for the day kit). |
 | `docs/ADDENDUM-A.md` | Addendum A (teams), verbatim. |
 | `docs/REQUIREMENTS.md` | Numbered testable requirements (`R1`…). |
 | `docs/COVERAGE.md` | Spec/addendum row → requirement id → test → status. |
-| `docs/ARCHITECTURE.md` | Component and data-flow notes for the app. |
+| `docs/ARCHITECTURE.md` | Component and data-flow notes. |
 | `docs/DECISIONS.md` | Working decision log (merged into root `DECISIONS.md` for submission). |
 | `docs/TESTING.md` | Test commands and slice coverage notes. |
 | `docs/SECURITY-CHECKLIST.md` | Hardening checklist. |
-| `docs/README.template.md` | Skeleton used to structure the submission `README.md`. |
+| `docs/README.template.md` | Skeleton used to structure submission `README.md`. |
 | `.env.example` | Documented optional overrides; not required for `docker compose up`. |
 | `docker-compose.test.yml` | Test-only override that publishes Postgres `5432` for host-side `npm test`. |
 
@@ -49,7 +59,7 @@ For each requirement slice, in order:
 6. `./scripts/secret-scan.sh`
 7. Close matching rows in `docs/COVERAGE.md`
 8. Commit that slice alone (message names the requirement id)
-9. Push the branch
+9. Push `main`
 
 ## Spec and addenda tracking
 
