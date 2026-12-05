@@ -3,15 +3,14 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    env_file:
-      - path: .env
-        required: false
     environment:
-      PORT: "${PORT:-8080}"
+      # Container always listens on 8080; host publish uses ${PORT:-8080}.
+      PORT: "8080"
       DATABASE_URL: "postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-change-me}@db:5432/${POSTGRES_DB:-app}"
       ORDER_HOLD_SECONDS: "${ORDER_HOLD_SECONDS:-600}"
       WEBHOOK_RETRY_BASE_SECONDS: "${WEBHOOK_RETRY_BASE_SECONDS:-2}"
       WEBHOOK_ALLOWED_HOSTS: "${WEBHOOK_ALLOWED_HOSTS:-}"
+      TZ: UTC
     ports:
       - "${PORT:-8080}:8080"
     depends_on:
@@ -31,7 +30,7 @@ services:
     cap_drop:
       - ALL
     user: "10001:10001"
-    restart: "no"
+    restart: unless-stopped
 
   db:
     image: postgres:16-alpine
@@ -39,6 +38,7 @@ services:
       POSTGRES_USER: "${POSTGRES_USER:-app}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-change-me}"
       POSTGRES_DB: "${POSTGRES_DB:-app}"
+      TZ: UTC
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -47,7 +47,7 @@ services:
       timeout: 3s
       retries: 12
       start_period: 5s
-    restart: "no"
+    restart: unless-stopped
 
 volumes:
   pgdata:

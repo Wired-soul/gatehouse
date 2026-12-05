@@ -16,13 +16,15 @@ describe("R8/R9 compose contract", () => {
       /WEBHOOK_RETRY_BASE_SECONDS: "\$\{WEBHOOK_RETRY_BASE_SECONDS:-2\}"/,
     );
     assert.match(compose, /WEBHOOK_ALLOWED_HOSTS: "\$\{WEBHOOK_ALLOWED_HOSTS:-\}"/);
-    assert.match(compose, /PORT: "\$\{PORT:-8080\}"/);
+    // App process always binds 8080; host map uses ${PORT:-8080}.
+    assert.match(compose, /PORT: "8080"/);
+    assert.doesNotMatch(compose, /env_file:/);
+    assert.match(compose, /restart: unless-stopped/);
     assert.match(
       compose,
       /DATABASE_URL: "postgresql:\/\/\$\{POSTGRES_USER:-app\}:\$\{POSTGRES_PASSWORD:-change-me\}@db:5432\/\$\{POSTGRES_DB:-app\}"/,
     );
     assert.match(compose, /POSTGRES_PASSWORD: "\$\{POSTGRES_PASSWORD:-change-me\}"/);
-    assert.match(compose, /required: false/);
   });
 
   it("R9 persists Postgres across restart via a named volume", () => {

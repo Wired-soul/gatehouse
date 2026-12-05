@@ -28,7 +28,7 @@ See `docs/DECISIONS.md` (D1–D5).
 
 ## Failure modes
 
-- App process exits: compose `restart: "no"` so failures stay visible.
+- App/db: compose `restart: unless-stopped` so a crash recovers without a host `.env`.
 - Database unavailable at boot: server waits on `depends_on` + `waitForDb` before listen; health is not served until then.
 - Bad input: boundary validation → 4xx with `{"error":{"code","message"}}`. Oversize → 413 `payload_too_large`.
 - Unhandled errors: logged without bodies/tokens; stable JSON error body (no stack traces to clients).

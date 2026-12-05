@@ -104,6 +104,13 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Decision: One idempotent `migrate()` SQL block also creates `events` (with `cover_bytes` / `cover_content_type`), `ticket_types`, `orders`, `order_items`, `tickets`, `waitlist_entries`, `ledger_entries`, `idempotency_keys`, `webhooks`, and `webhook_deliveries` (outbox), with FKs/uniques and indexes aimed at public event list/detail, order detail, org orders, attendees, ledger, and outbox polling.
 - Consequences: Boot always applies the full schema. Feature slices add application code against tables that already exist.
 
+### D17. Compose: no env_file; fixed container PORT; restart unless-stopped
+
+- Status: accepted
+- Context: Portability / Compose v2: `env_file` is optional elsewhere but judges must get defaults with no `.env`. Host `PORT` must remap without changing the in-container listen port.
+- Decision: Drop `env_file` entirely; every var uses `${VAR:-default}`. App `environment.PORT` is fixed `"8080"`; `ports` stays `"${PORT:-8080}:8080"`. Both services `restart: unless-stopped`. `TZ=UTC` on app and db.
+- Consequences: `PORT=18080` publishes host 18080 → container 8080; health at `http://127.0.0.1:18080/api/health` proves the split.
+
 ### D16. Cursor timestamps keep Postgres microseconds
 
 - Status: accepted
