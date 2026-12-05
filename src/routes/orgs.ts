@@ -109,8 +109,11 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
     );
 
     const page = result.rows.slice(0, limit);
+    // Spec: flat {id, name, slug, role} (not nested {org, role}).
     const items = page.map((row) => ({
-      org: toOrg(row),
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
       role: row.role as MembershipRole,
     }));
     const next =

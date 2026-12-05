@@ -73,10 +73,18 @@ describe("R14–R18 orgs and members", () => {
       headers: authHeader(owner.token),
     });
     assert.equal(list.statusCode, 200);
-    const items = list.json().items as Array<{ org: { id: string }; role: string }>;
+    const items = list.json().items as Array<{
+      id: string;
+      name: string;
+      slug: string;
+      role: string;
+    }>;
     assert.equal(items.length, 1);
-    assert.equal(items[0].org.id, created.id);
+    assert.equal(items[0].id, created.id);
+    assert.equal(items[0].name, created.name);
+    assert.equal(items[0].slug, created.slug);
     assert.equal(items[0].role, "owner");
+    assert.equal("org" in items[0], false);
 
     const otherList = await app.inject({
       method: "GET",
