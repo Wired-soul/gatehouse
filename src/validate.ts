@@ -10,6 +10,46 @@ export function requireObject(
   return body as Record<string, unknown>;
 }
 
+/** Reject bodies that include keys outside the allowed set (R46). */
+export function rejectUnknownFields(
+  body: Record<string, unknown>,
+  allowed: readonly string[],
+): void {
+  const allowedSet = new Set(allowed);
+  for (const key of Object.keys(body)) {
+    if (!allowedSet.has(key)) {
+      throw new AppError(
+        400,
+        "validation_error",
+        `Unexpected field: ${key}`,
+      );
+    }
+  }
+}
+
+/**
+ * Strict JSON integer: typeof number + Number.isInteger.
+ * Rejects string "5", floats, and non-finite values.
+ */
+export function requireInt(
+  body: Record<string, unknown>,
+  field: string,
+  opts: { min: number; max: number; required?: boolean },
+): number | undefined {
+  if (body[field] === undefined || body[field] === null) {
+    if (opts.required === false) return undefined;
+    throw new AppError(400, "validation_error", `${field} is required`);
+  }
+  const value = body[field];
+  if (typeof value !== "number" || !Number.isInteger(value)) {
+    throw new AppError(400, "validation_error", `${field} must be an integer`);
+  }
+  if (value < opts.min || value > opts.max) {
+    throw new AppError(400, "validation_error", `${field} is invalid`);
+  }
+  return value;
+}
+
 export function requireString(
   body: Record<string, unknown>,
   field: string,

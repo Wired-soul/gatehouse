@@ -83,6 +83,13 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Decision: Lowercased email key in `login_rate_limits`. After **10** in-window failures, further attempts (including the correct password) return 429 `rate_limited` and do not reset the counter. Failures are counted with a single `INSERT … ON CONFLICT DO UPDATE … RETURNING` so concurrent bad logins serialize on the row and cannot all slip under the cap.
 - Consequences: Test is 10 wrong → correct gets 429; expire `window_started_at` to unblock.
 
+### D12. Strict JSON integers and unknown fields
+
+- Status: accepted
+- Context: Spec R46 / money-in-cents require resilient malformed input; string `"5"` and floats must not coerce into integer cents.
+- Decision: `requireInt` accepts only `typeof number && Number.isInteger`. `rejectUnknownFields` rejects unexpected keys on write bodies (auth, orgs, events, ticket types). Allowed lists may include future `team_id` before teams land.
+- Consequences: Clients must send JSON numbers for cents/quantities; extra fields are 400 `validation_error`.
+
 ### D10. Luxon for event local times
 
 - Status: accepted

@@ -13,6 +13,7 @@ import {
 import { AppError } from "../errors.js";
 import { newId } from "../ids.js";
 import {
+  rejectUnknownFields,
   requireEmail,
   requireObject,
   requirePassword,
@@ -28,6 +29,7 @@ const DUMMY_PASSWORD_HASH =
 export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/auth/register", async (req, reply) => {
     const body = requireObject(req.body);
+    rejectUnknownFields(body, ["email", "password", "name"]);
     const email = requireEmail(body);
     const password = requirePassword(body);
     const name = requireString(body, "name", { min: 1, max: 200 });
@@ -54,6 +56,7 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
 
   app.post("/api/auth/login", async (req, reply) => {
     const body = requireObject(req.body);
+    rejectUnknownFields(body, ["email", "password"]);
     const email = requireEmail(body);
     const password = requirePassword(body);
 

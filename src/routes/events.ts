@@ -15,6 +15,8 @@ import {
   localToUtc,
 } from "../time/local.js";
 import {
+  rejectUnknownFields,
+  requireInt,
   requireObject,
   requireString,
 } from "../validate.js";
@@ -107,25 +109,6 @@ async function loadEvent(
   return result.rows[0] ?? null;
 }
 
-function requireInt(
-  body: Record<string, unknown>,
-  field: string,
-  opts: { min: number; max: number; required?: boolean },
-): number | undefined {
-  if (body[field] === undefined || body[field] === null) {
-    if (opts.required === false) return undefined;
-    throw new AppError(400, "validation_error", `${field} is required`);
-  }
-  const n =
-    typeof body[field] === "number"
-      ? body[field]
-      : Number.parseInt(String(body[field]), 10);
-  if (!Number.isInteger(n) || n < opts.min || n > opts.max) {
-    throw new AppError(400, "validation_error", `${field} is invalid`);
-  }
-  return n;
-}
-
 function optionalUtcTimestamp(
   body: Record<string, unknown>,
   field: string,
@@ -152,6 +135,14 @@ export async function registerEventRoutes(
     await requireStaffOrOwner(app.db, orgId, user.id);
 
     const body = requireObject(req.body);
+    rejectUnknownFields(body, [
+      "title",
+      "description",
+      "timezone",
+      "starts_at_local",
+      "ends_at_local",
+      "team_id",
+    ]);
     const title = requireString(body, "title", { min: 1, max: 500 });
     const description = requireString(body, "description", {
       min: 0,
@@ -280,6 +271,14 @@ export async function registerEventRoutes(
     }
 
     const body = requireObject(req.body);
+    rejectUnknownFields(body, [
+      "title",
+      "description",
+      "timezone",
+      "starts_at_local",
+      "ends_at_local",
+      "team_id",
+    ]);
     let title = event.title;
     let description = event.description;
     let timezone = event.timezone;
@@ -452,6 +451,14 @@ export async function registerEventRoutes(
       }
 
       const body = requireObject(req.body);
+      rejectUnknownFields(body, [
+        "name",
+        "price_cents",
+        "quantity",
+        "max_per_order",
+        "sales_start",
+        "sales_end",
+      ]);
       const name = requireString(body, "name", { min: 1, max: 200 });
       const price_cents = requireInt(body, "price_cents", {
         min: 0,
@@ -526,6 +533,14 @@ export async function registerEventRoutes(
       }
 
       const body = requireObject(req.body);
+      rejectUnknownFields(body, [
+        "name",
+        "price_cents",
+        "quantity",
+        "max_per_order",
+        "sales_start",
+        "sales_end",
+      ]);
       let name = row.name;
       let price_cents = row.price_cents;
       let quantity = row.quantity;

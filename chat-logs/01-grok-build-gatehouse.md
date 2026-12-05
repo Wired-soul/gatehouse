@@ -144,3 +144,23 @@ PROOF_OK
 ### Summary
 
 - `login_rate_limits` + atomic upsert; block at `failure_count >= 10` (D11). Tests: 10 wrong then correct → 429; parallel 20 bad logins ≤10 × 401.
+
+---
+
+## 2026-12-05 ~13:27 ET
+
+### User
+
+> Do not wait for me between slices. Gate for every slice: tests first, full suite green, check-compose, secret-scan, docs/COVERAGE.md updated, chat log updated, commit, push to main. Report at each push: sha, test count, time, and any COVERAGE.md rows still open.
+>
+> … Step 1 land events on main + COVERAGE R1–R25; Step 2 Addendum A; Step 3 teams; Step 4 orders→webhooks; Step 5 hardening (confirm before final push).
+>
+> Clarification: ignore every time target. Go straight through all steps without pausing… Only the final Step 5 push waits for my OK.
+
+### Summary
+
+- Fast-forwarded `cursor/events-r19-r25` (`f0f0d6c`) onto `main`.
+- Added `rejectUnknownFields` + strict `requireInt` (no string `"5"`, no floats); validation tests.
+- Wrote `docs/COVERAGE.md` for SPEC through R1–R25 (+ later gaps).
+- Suite: 46 pass / 0 fail (~276s). secret-scan ok. check-compose healthy.
+

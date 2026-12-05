@@ -10,6 +10,7 @@ import {
 } from "../pagination.js";
 import type { MembershipRole, Org, PublicUser } from "../types.js";
 import {
+  rejectUnknownFields,
   requireEmail,
   requireObject,
   requireRole,
@@ -56,6 +57,7 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/orgs", async (req, reply) => {
     const user = await userFromBearer(app.db, req.headers.authorization);
     const body = requireObject(req.body);
+    rejectUnknownFields(body, ["name", "slug"]);
     const name = requireString(body, "name", { min: 1, max: 200 });
     const slug = requireSlug(body);
     const id = newId();
@@ -193,6 +195,7 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
     await requireOwner(app.db, orgId, actor.id);
 
     const body = requireObject(req.body);
+    rejectUnknownFields(body, ["email", "role"]);
     const email = requireEmail(body);
     const role = requireRole(body);
 
@@ -232,6 +235,7 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
     // Precedence: 401 (above) → 404/403 → 400 validation → 409 last_owner.
     await requireOwner(app.db, orgId, actor.id);
     const body = requireObject(req.body);
+    rejectUnknownFields(body, ["role"]);
     const role = requireRole(body);
 
     const client = await app.db.connect();
