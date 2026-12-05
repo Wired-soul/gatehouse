@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import type { FastifyInstance } from "fastify";
-import { buildApp, errorBody } from "./helpers.js";
+import {
+  authHeader,
+  buildApp,
+  errorBody,
+  registerUser,
+} from "./helpers.js";
 
 const JSON_LIMIT = 1_048_576;
 const COVER_LIMIT = 5_242_880;
@@ -26,9 +31,21 @@ function multipartBody(
 
 describe("R3/R body limits → 413 payload_too_large", () => {
   let app: FastifyInstance;
+  let token: string;
+  let orgId: string;
 
   before(async () => {
     ({ app } = await buildApp());
+    const owner = await registerUser(app, { email: "limits@example.com" });
+    token = owner.token;
+    const org = await app.inject({
+      method: "POST",
+      url: "/api/orgs",
+      headers: authHeader(token),
+      payload: { name: "Limits", slug: "limits-org" },
+    });
+    assert.equal(org.statusCode, 201);
+    orgId = org.json().org.id;
   });
 
   after(async () => {
@@ -42,7 +59,7 @@ describe("R3/R body limits → 413 payload_too_large", () => {
       url: "/api/orgs",
       headers: {
         "content-type": "application/json",
-        authorization: "Bearer not-a-real-token",
+        ...authHeader(token),
       },
       payload: JSON.stringify({ name: big, slug: "acme" }),
     });
@@ -52,16 +69,16 @@ describe("R3/R body limits → 413 payload_too_large", () => {
     assert.equal(typeof body.error.message, "string");
   });
 
-  it("cover multipart over 5_242_880 bytes returns 413 payload_too_large", async () => {
+  it("cover multipart over 5_242_880 bytes returns 413 after auth", async () => {
     const boundary = "gatehouseboundary";
     const data = Buffer.alloc(COVER_LIMIT + 1, 1);
     const payload = multipartBody(boundary, "file", "big.png", "image/png", data);
     const res = await app.inject({
       method: "PUT",
-      url: "/api/orgs/o1/events/e1/cover",
+      url: `/api/orgs/${orgId}/events/e1/cover`,
       headers: {
         "content-type": `multipart/form-data; boundary=${boundary}`,
-        authorization: "Bearer not-a-real-token",
+        ...authHeader(token),
       },
       payload,
     });
@@ -69,7 +86,7 @@ describe("R3/R body limits → 413 payload_too_large", () => {
     assert.equal(errorBody(res.json()).error.code, "payload_too_large");
   });
 
-  it("CSV multipart over 1_048_576 bytes returns 413 payload_too_large", async () => {
+  it("CSV multipart over 1_048_576 bytes returns 413 after auth", async () => {
     const boundary = "gatehouseboundary";
     const data = Buffer.alloc(CSV_LIMIT + 1, 0x61);
     const payload = multipartBody(
@@ -81,14 +98,30 @@ describe("R3/R body limits → 413 payload_too_large", () => {
     );
     const res = await app.inject({
       method: "POST",
-      url: "/api/orgs/o1/events/e1/attendees/import",
+      url: `/api/orgs/${orgId}/events/e1/attendees/import`,
       headers: {
         "content-type": `multipart/form-data; boundary=${boundary}`,
-        authorization: "Bearer not-a-real-token",
+        ...authHeader(token),
       },
       payload,
     });
     assert.equal(res.statusCode, 413);
     assert.equal(errorBody(res.json()).error.code, "payload_too_large");
+  });
+
+  it("cover without auth returns 401 before reading", async () => {
+    const boundary = "gatehouseboundary";
+    const data = Buffer.alloc(100, 1);
+    const payload = multipartBody(boundary, "file", "x.png", "image/png", data);
+    const res = await app.inject({
+      method: "PUT",
+      url: `/api/orgs/${orgId}/events/e1/cover`,
+      headers: {
+        "content-type": `multipart/form-data; boundary=${boundary}`,
+      },
+      payload,
+    });
+    assert.equal(res.statusCode, 401);
+    assert.equal(errorBody(res.json()).error.code, "unauthenticated");
   });
 });

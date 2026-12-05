@@ -21,6 +21,10 @@ import {
 
 const LOGIN_FAIL_MESSAGE = "Invalid email or password";
 
+/** Precomputed argon2id hash for timing parity when the email is unknown. */
+const DUMMY_PASSWORD_HASH =
+  "$argon2id$v=19$m=65536,t=3,p=4$mO97MqVLp49BFHOXOfDp7Q$JenNKEoBONUQ9aPpI+cq9Fm2Ev32bDJNpXd5L7yBgOU";
+
 export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
   app.post("/api/auth/register", async (req, reply) => {
     const body = requireObject(req.body);
@@ -65,8 +69,9 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
       [email],
     );
     const row = result.rows[0];
-    const ok =
-      row !== undefined && (await verifyPassword(row.password_hash, password));
+    const hash = row?.password_hash ?? DUMMY_PASSWORD_HASH;
+    const passwordOk = await verifyPassword(hash, password);
+    const ok = row !== undefined && passwordOk;
 
     if (!ok) {
       await recordLoginFailure(app.db, email);

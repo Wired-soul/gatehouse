@@ -28,25 +28,25 @@ async function readUpload(
   }
 }
 
-/** Size-gate stubs until events/covers land; still enforce tenant authz shape. */
+/** Size-gate stubs until events/covers land; authz before reading the body. */
 export async function registerUploadRoutes(
   app: FastifyInstance,
 ): Promise<void> {
   app.put("/api/orgs/:orgId/events/:eventId/cover", async (req) => {
-    await readUpload(req, app.config.coverUploadLimitBytes);
     const user = await userFromBearer(app.db, req.headers.authorization);
     const { orgId } = req.params as { orgId: string };
     await requireMembership(app.db, orgId, user.id);
+    await readUpload(req, app.config.coverUploadLimitBytes);
     throw new AppError(404, "not_found", "Resource not found");
   });
 
   app.post(
     "/api/orgs/:orgId/events/:eventId/attendees/import",
     async (req) => {
-      await readUpload(req, app.config.csvUploadLimitBytes);
       const user = await userFromBearer(app.db, req.headers.authorization);
       const { orgId } = req.params as { orgId: string };
       await requireMembership(app.db, orgId, user.id);
+      await readUpload(req, app.config.csvUploadLimitBytes);
       throw new AppError(404, "not_found", "Resource not found");
     },
   );

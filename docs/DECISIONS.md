@@ -69,6 +69,13 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Decision: argon2id for passwords. Opaque bearer tokens stored as SHA-256 hashes in `sessions` with `expires_at`. Login failures live in Postgres (`login_failures`) for the 10-per-60s limit.
 - Consequences: Native `argon2` build in the image; tests run with `--test-concurrency=1` so migrations and truncates stay orderly.
 
+### D9a. Authz/error hardening
+
+- Status: accepted
+- Context: PATCH validated body before owner checks; uploads read files before auth; 500s reused `validation_error`; login skipped verify for unknown emails.
+- Decision: PATCH/DELETE members do auth → requireOwner → validate. Cover/CSV auth+membership then read (plugin fileSize ceiling above route caps). Malformed JSON → 400. Unhandled 500 uses `internal_error` (not a scored spec code). Login always `argon2.verify` against a dummy hash when the user is missing. Dockerfile uses `npm ci` with `package-lock.json`.
+- Consequences: Body-limit tests use a real member token. Precedence 401→404→403→400→409 holds on member PATCH.
+
 ### D9. Single migration for remaining domain tables
 
 - Status: accepted

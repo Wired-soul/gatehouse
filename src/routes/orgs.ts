@@ -229,6 +229,8 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
   app.patch("/api/orgs/:orgId/members/:userId", async (req, reply) => {
     const actor = await userFromBearer(app.db, req.headers.authorization);
     const { orgId, userId } = req.params as { orgId: string; userId: string };
+    // Precedence: 401 (above) → 404/403 → 400 validation → 409 last_owner.
+    await requireOwner(app.db, orgId, actor.id);
     const body = requireObject(req.body);
     const role = requireRole(body);
 
@@ -290,6 +292,7 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
   app.delete("/api/orgs/:orgId/members/:userId", async (req, reply) => {
     const actor = await userFromBearer(app.db, req.headers.authorization);
     const { orgId, userId } = req.params as { orgId: string; userId: string };
+    await requireOwner(app.db, orgId, actor.id);
 
     const client = await app.db.connect();
     try {

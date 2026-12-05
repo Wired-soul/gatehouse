@@ -51,7 +51,11 @@ export async function createApp(
 
   await app.register(multipart, {
     limits: {
-      fileSize: config.coverUploadLimitBytes,
+      // High ceiling so auth/membership run before per-route size checks.
+      fileSize: Math.max(
+        config.coverUploadLimitBytes,
+        config.csvUploadLimitBytes,
+      ) + 1024,
       files: 1,
       fields: 20,
     },
@@ -88,6 +92,18 @@ export async function createApp(
         .send(errorResponse("validation_error", "Invalid request"));
     }
 
+    // Malformed JSON / bad content-type parsing → 4xx, never 500.
+    if (
+      fe.code === "FST_ERR_CTP_INVALID_JSON_BODY" ||
+      fe.code === "FST_ERR_CTP_EMPTY_JSON_BODY" ||
+      fe.code === "FST_ERR_CTP_INVALID_MEDIA_TYPE" ||
+      fe.statusCode === 400
+    ) {
+      return reply
+        .status(400)
+        .send(errorResponse("validation_error", "Invalid request"));
+    }
+
     if (fe.statusCode && fe.statusCode >= 400 && fe.statusCode < 500) {
       const code =
         fe.statusCode === 401
@@ -107,9 +123,10 @@ export async function createApp(
     }
 
     app.log.error({ err }, "unhandled error");
-    return reply
-      .status(500)
-      .send(errorResponse("validation_error", "Internal error"));
+    // Spec has no 500 code; never misuse validation_error for server bugs.
+    return reply.status(500).send({
+      error: { code: "internal_error", message: "Internal error" },
+    });
   });
 
   return app;

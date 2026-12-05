@@ -5,8 +5,8 @@ RUN apk add --no-cache python3 make g++ \
 
 WORKDIR /app
 
-COPY package.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
 COPY tsconfig.json ./
 COPY src ./src
@@ -21,6 +21,7 @@ RUN apk add --no-cache curl \
 WORKDIR /app
 
 COPY --from=build --chown=app:app /app/package.json /app/package.json
+COPY --from=build --chown=app:app /app/package-lock.json /app/package-lock.json
 COPY --from=build --chown=app:app /app/node_modules /app/node_modules
 COPY --from=build --chown=app:app /app/dist /app/dist
 
