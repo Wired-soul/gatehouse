@@ -1,0 +1,69 @@
+import { AppError } from "./errors.js";
+import type { MembershipRole } from "./types.js";
+
+export function requireObject(
+  body: unknown,
+): Record<string, unknown> {
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    throw new AppError(400, "validation_error", "Invalid request body");
+  }
+  return body as Record<string, unknown>;
+}
+
+export function requireString(
+  body: Record<string, unknown>,
+  field: string,
+  opts: { min?: number; max?: number } = {},
+): string {
+  const value = body[field];
+  if (typeof value !== "string") {
+    throw new AppError(400, "validation_error", `${field} is required`);
+  }
+  const min = opts.min ?? 1;
+  const max = opts.max ?? 10_000;
+  if (value.length < min || value.length > max) {
+    throw new AppError(400, "validation_error", `${field} length is invalid`);
+  }
+  return value;
+}
+
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export function isEmailShape(email: string): boolean {
+  // Practical check; not a full RFC parser.
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 320;
+}
+
+export function requireEmail(body: Record<string, unknown>): string {
+  const email = normalizeEmail(requireString(body, "email", { min: 3, max: 320 }));
+  if (!isEmailShape(email)) {
+    throw new AppError(400, "validation_error", "email is invalid");
+  }
+  return email;
+}
+
+export function requirePassword(body: Record<string, unknown>): string {
+  return requireString(body, "password", { min: 10, max: 1024 });
+}
+
+export function requireSlug(body: Record<string, unknown>): string {
+  const slug = requireString(body, "slug", { min: 3, max: 40 });
+  if (!/^[a-z0-9-]+$/.test(slug)) {
+    throw new AppError(
+      400,
+      "validation_error",
+      "slug must be lowercase letters, digits, and hyphens",
+    );
+  }
+  return slug;
+}
+
+export function requireRole(body: Record<string, unknown>): MembershipRole {
+  const role = requireString(body, "role", { min: 1, max: 20 });
+  if (role !== "owner" && role !== "staff") {
+    throw new AppError(400, "validation_error", "role must be owner or staff");
+  }
+  return role;
+}

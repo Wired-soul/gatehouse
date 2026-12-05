@@ -36,5 +36,21 @@ describe("R8/R9 compose contract", () => {
     assert.doesNotMatch(compose, /^  redis:/m);
     assert.doesNotMatch(compose, /^  worker:/m);
   });
+
+  it("judges compose exposes only app 8080, not Postgres", () => {
+    assert.match(compose, /"\$\{PORT:-8080\}:8080"/);
+    assert.doesNotMatch(compose, /5432:5432/);
+  });
+});
+
+describe("test compose override", () => {
+  const testCompose = readFileSync(
+    join(root, "docker-compose.test.yml"),
+    "utf8",
+  );
+
+  it("publishes Postgres 5432 only via docker-compose.test.yml", () => {
+    assert.match(testCompose, /5432:5432/);
+  });
 });
 

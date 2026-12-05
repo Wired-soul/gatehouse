@@ -54,3 +54,17 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Context: Judges run `docker compose up` from a fresh clone with no `.env`. The template required `POSTGRES_PASSWORD` and a present `env_file`, which failed that path.
 - Decision: Default `POSTGRES_PASSWORD` to `change-me` in both the db service and the app `DATABASE_URL`. Set `env_file` to `{ path: .env, required: false }`. Keep `curl` in the runtime image for the `/api/health` healthcheck.
 - Consequences: A clean clone starts with zero setup. Local `.env` can still override. Default password is a known placeholder, fine for the event scoring environment.
+
+### D7. Postgres port only in test compose override
+
+- Status: accepted
+- Context: Judges must see only host port 8080. Publishing `5432` on the main compose file would expose the database.
+- Decision: `docker-compose.yml` does not publish db ports. `docker-compose.test.yml` adds `5432:5432` for local `npm test` against the db. Use `docker compose -f docker-compose.yml -f docker-compose.test.yml up -d db` (also `npm run test:db`).
+- Consequences: Fresh-clone judge path stays app-only on 8080. Developers need the override (or another Postgres) for host-side tests.
+
+### D8. Auth sessions and password hashing
+
+- Status: accepted
+- Context: Spec requires slow salted hashes, logout, and 24h expiry.
+- Decision: argon2id for passwords. Opaque bearer tokens stored as SHA-256 hashes in `sessions` with `expires_at`. Login failures live in Postgres (`login_failures`) for the 10-per-60s limit.
+- Consequences: Native `argon2` build in the image; tests run with `--test-concurrency=1` so migrations and truncates stay orderly.

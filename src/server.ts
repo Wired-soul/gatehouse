@@ -1,14 +1,15 @@
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createPool, waitForDb } from "./db.js";
+import { migrate } from "./migrate.js";
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const pool = createPool(config.databaseUrl);
   await waitForDb(pool);
+  await migrate(pool);
 
-  const app = await createApp({ config, logger: true });
-  app.decorate("db", pool);
+  const app = await createApp({ config, db: pool, logger: true });
 
   const close = async () => {
     await app.close();

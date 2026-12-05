@@ -7,7 +7,7 @@ describe("R1 health", () => {
   let app: FastifyInstance;
 
   before(async () => {
-    app = await buildApp();
+    ({ app } = await buildApp());
   });
 
   after(async () => {
@@ -26,7 +26,7 @@ describe("R2 API prefix", () => {
   let app: FastifyInstance;
 
   before(async () => {
-    app = await buildApp();
+    ({ app } = await buildApp());
   });
 
   after(async () => {

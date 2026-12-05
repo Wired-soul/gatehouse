@@ -10,17 +10,23 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "dev": "tsx src/server.ts",
-    "test": "node --import tsx --test test/**/*.test.ts"
+    "test:db": "docker compose -f docker-compose.yml -f docker-compose.test.yml up -d db",
+    "test": "node --import tsx --test --test-concurrency=1 test/**/*.test.ts"
   },
   "dependencies": {
     "@fastify/multipart": "9.0.3",
+    "argon2": "^0.41.1",
     "fastify": "5.2.1",
     "pg": "8.13.3"
   },
   "devDependencies": {
+    "@types/argon2": "^0.15.0",
     "@types/node": "22.13.10",
     "@types/pg": "8.11.11",
     "tsx": "4.19.3",
     "typescript": "5.8.2"
+  },
+  "allowScripts": {
+    "argon2@0.41.1": true
   }
 }

@@ -17,10 +17,16 @@ For each requirement id:
 ## Test command
 
 ```bash
+npm run test:db   # publishes Postgres 5432 via docker-compose.test.yml
 npm test
 ```
 
-Uses Node's built-in test runner with `tsx` (`test/**/*.test.ts`). Prefer `app.inject` so tests do not need a live port.
+Uses Node's built-in test runner with `tsx` (`test/**/*.test.ts`). Prefer `app.inject` so tests do not need a live app port. The judge compose file does **not** publish 5432; only the test override does.
+
+```bash
+# equivalent db start
+docker compose -f docker-compose.yml -f docker-compose.test.yml up -d db
+```
 
 ## What to cover
 
@@ -52,5 +58,6 @@ Wrong bodies and `5xx` responses are bugs. Write the counts in the README.
 | Slice | Requirement ids | Notes |
 | --- | --- | --- |
 | Scaffold | R1–R3, R5–R9 (R4 full authz with orgs deferred) | Health, errors, body limits, pagination helper, env/compose, opaque ids |
+| Auth + orgs | R10–R18 (+ R4 on org routes) | Register/login/logout/me, rate limit, orgs/members, tenant 404, last-owner race |
 
 `check-compose.sh` tears the stack down when it finishes.

@@ -5,14 +5,18 @@ import Fastify, {
 } from "fastify";
 import multipart from "@fastify/multipart";
 import { loadConfig, type AppConfig } from "./config.js";
+import type { Db } from "./db.js";
 import { AppError, errorResponse } from "./errors.js";
+import { registerAuthRoutes } from "./routes/auth.js";
 import { registerHealthRoutes } from "./routes/health.js";
-import { registerScaffoldRoutes } from "./routes/scaffold.js";
+import { registerOrgRoutes } from "./routes/orgs.js";
+import { registerUploadRoutes } from "./routes/uploads.js";
 
 export type AppOptions = {
   logger?: boolean;
   config?: AppConfig;
   env?: NodeJS.Dict<string>;
+  db: Db;
 };
 
 function isPayloadTooLarge(err: FastifyError): boolean {
@@ -26,7 +30,7 @@ function isPayloadTooLarge(err: FastifyError): boolean {
 }
 
 export async function createApp(
-  opts: AppOptions = {},
+  opts: AppOptions,
 ): Promise<FastifyInstance> {
   const env: NodeJS.Dict<string> = {
     DATABASE_URL: "postgresql://app:change-me@127.0.0.1:5432/app",
@@ -43,10 +47,10 @@ export async function createApp(
   });
 
   app.decorate("config", config);
+  app.decorate("db", opts.db);
 
   await app.register(multipart, {
     limits: {
-      // Per-route handlers enforce cover vs CSV caps while reading.
       fileSize: config.coverUploadLimitBytes,
       files: 1,
       fields: 20,
@@ -54,7 +58,9 @@ export async function createApp(
   });
 
   await registerHealthRoutes(app);
-  await registerScaffoldRoutes(app);
+  await registerAuthRoutes(app);
+  await registerOrgRoutes(app);
+  await registerUploadRoutes(app);
 
   app.setNotFoundHandler((_req, reply) => {
     return reply
@@ -112,6 +118,7 @@ export async function createApp(
 declare module "fastify" {
   interface FastifyInstance {
     config: AppConfig;
+    db: Db;
   }
 }
 

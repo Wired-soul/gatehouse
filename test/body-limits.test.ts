@@ -28,7 +28,7 @@ describe("R3/R body limits → 413 payload_too_large", () => {
   let app: FastifyInstance;
 
   before(async () => {
-    app = await buildApp();
+    ({ app } = await buildApp());
   });
 
   after(async () => {

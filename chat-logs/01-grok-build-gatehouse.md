@@ -89,3 +89,29 @@ PROOF_OK
 ```
 
 - Files changed: `docker-compose.yml`, `docs/DECISIONS.md`, `test/compose.test.ts`, `.env.example`, this chat log.
+
+---
+
+## 2026-12-05 ~12:26 ET
+
+### User
+
+> Slice 2 (R10–R18): auth (register, login, logout, me, 24h tokens stored hashed, argon2 or bcrypt, login rate limit in Postgres) plus orgs and members with tenant 404 on every org route. Last-owner check locks the org's membership rows in a transaction; add a concurrent double-demote test. Tests first, run checks, update chat log, commit, push.
+
+### Summary
+
+- Implemented auth (argon2id, hashed sessions, Postgres login rate limit) and orgs/members with tenant 404; last-owner uses `SELECT … FOR UPDATE` on org memberships; concurrent double-demote test asserts one owner remains.
+- `npm test`: 32 passed, 0 failed (after migration advisory lock + test concurrency 1).
+
+---
+
+## 2026-12-05 ~12:34 ET
+
+### User
+
+> Don't publish Postgres 5432 in docker-compose.yml. Judges' stack must expose only 8080. Put the test DB port in docker-compose.test.yml or an override file instead. After R10–R18 is pushed, add one migration with all remaining tables (events, ticket types, orders, tickets, ledger, waitlist, webhooks, outbox, idempotency keys, covers) with unique constraints, foreign keys, and indexes for R44 read routes.
+
+### Summary
+
+- Removed `5432:5432` from `docker-compose.yml`; added `docker-compose.test.yml` override + `npm run test:db`. Logged D7/D8.
+- Pushing R10–R18 first, then a follow-up commit for the remaining-tables migration.

@@ -7,7 +7,7 @@ describe("R3 error envelope", () => {
   let app: FastifyInstance;
 
   before(async () => {
-    app = await buildApp();
+    ({ app } = await buildApp());
   });
 
   after(async () => {
@@ -30,7 +30,7 @@ describe("R5 status precedence (unauthenticated before 404)", () => {
   let app: FastifyInstance;
 
   before(async () => {
-    app = await buildApp();
+    ({ app } = await buildApp());
   });
 
   after(async () => {
@@ -52,7 +52,7 @@ describe("R7 auth header", () => {
   let app: FastifyInstance;
 
   before(async () => {
-    app = await buildApp();
+    ({ app } = await buildApp());
   });
 
   after(async () => {
