@@ -74,10 +74,14 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
     const ok = row !== undefined && passwordOk;
 
     if (!ok) {
-      await recordLoginFailure(app.db, email);
+      const recorded = await recordLoginFailure(app.db, email);
+      if (recorded.rateLimited) {
+        throw new AppError(429, "rate_limited", "Too many login attempts");
+      }
       throw new AppError(401, "unauthenticated", LOGIN_FAIL_MESSAGE);
     }
 
+    // Successful login does not clear in-window failures (block is time-based).
     const token = await createSession(app.db, row.id);
     return reply.status(200).send({
       user: toPublicUser(row),

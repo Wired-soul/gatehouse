@@ -117,3 +117,30 @@ PROOF_OK
 - `npm test`: 32 passed. `check-compose` healthy; `secret-scan` ok; main compose has no published 5432 (`NO_DB_PORT_OK`).
 - Pushed R10–R18 as `bf75dd1`.
 - Follow-up: one migration adds remaining domain tables + R44 indexes (D9); schema tests included.
+
+---
+
+## 2026-12-05 ~12:48 ET
+
+### User
+
+> First, fix slice: (1) PATCH members: auth → requireOwner (401→404→403) → validate body. (2) Cover/CSV routes: auth + membership before reading the file; oversize stays 413. (3) Unhandled errors never return 500 with validation_error; malformed input stays 4xx. (4) Login always runs argon2.verify (dummy hash for unknown email). (5) Dockerfile: COPY package-lock.json, npm ci. Tests, commit, push.
+>
+> Then slice 3 (R19–R25): events + ticket types. Luxon for IANA zones: DST gap → 400 invalid_local_time, fall-back → earlier occurrence, ends_at > starts_at. Return local + UTC (Z). Publish needs a ticket type (409 no_ticket_types); cancelled → 409 event_cancelled; remaining = quantity − sold − held; quantity_below_sold. Public /api/events routes show published only. Tests first, checks, chat log, commit, push.
+
+### Summary
+
+- Fix slice pushed as `6e2d33c` (authz order, uploads, login timing, npm ci, error codes). Tests 38 passed; check-compose healthy.
+- Slice 3: Luxon local times, org/public event routes, ticket types with remaining, publish/cancel. Chat log + docs updated with this entry.
+
+---
+
+## 2026-12-05 ~12:56 ET
+
+### User
+
+> Login rate limit: block when stored failures for that email (lowercased) in the last 60s reach 10, so the 11th attempt returns 429 rate_limited even with the right password. Test: 10 wrong passwords, then the correct one gives 429. After the window passes, login works. Keep the counter in Postgres. Note the reading of "more than 10" in DECISIONS.md. Count failures atomically (single INSERT/UPDATE…RETURNING) so 20 parallel bad logins can't slip past 10; a correct password during the block doesn't reset the counter.
+
+### Summary
+
+- `login_rate_limits` + atomic upsert; block at `failure_count >= 10` (D11). Tests: 10 wrong then correct → 429; parallel 20 bad logins ≤10 × 401.

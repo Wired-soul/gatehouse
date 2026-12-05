@@ -47,6 +47,13 @@ CREATE TABLE IF NOT EXISTS login_failures (
 CREATE INDEX IF NOT EXISTS login_failures_email_attempted_idx
   ON login_failures(email, attempted_at);
 
+-- Atomic per-email failure counter for login rate limiting (R12).
+CREATE TABLE IF NOT EXISTS login_rate_limits (
+  email CITEXT PRIMARY KEY,
+  failure_count INTEGER NOT NULL CHECK (failure_count >= 0),
+  window_started_at TIMESTAMPTZ NOT NULL
+);
+
 -- Domain tables for later slices (events → webhooks). Covers live on events.
 
 CREATE TABLE IF NOT EXISTS events (

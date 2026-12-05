@@ -76,6 +76,20 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Decision: PATCH/DELETE members do auth → requireOwner → validate. Cover/CSV auth+membership then read (plugin fileSize ceiling above route caps). Malformed JSON → 400. Unhandled 500 uses `internal_error` (not a scored spec code). Login always `argon2.verify` against a dummy hash when the user is missing. Dockerfile uses `npm ci` with `package-lock.json`.
 - Consequences: Body-limit tests use a real member token. Precedence 401→404→403→400→409 holds on member PATCH.
 
+### D11. Login rate limit: "more than 10" means block at 10 stored failures
+
+- Status: accepted
+- Context: Spec: "More than 10 failed logins for one email within 60 seconds returns 429". Two readings: block after 11 recorded failures, or block once 10 are stored (11th attempt).
+- Decision: Lowercased email key in `login_rate_limits`. After **10** in-window failures, further attempts (including the correct password) return 429 `rate_limited` and do not reset the counter. Failures are counted with a single `INSERT … ON CONFLICT DO UPDATE … RETURNING` so concurrent bad logins serialize on the row and cannot all slip under the cap.
+- Consequences: Test is 10 wrong → correct gets 429; expire `window_started_at` to unblock.
+
+### D10. Luxon for event local times
+
+- Status: accepted
+- Context: Spec requires IANA zones, DST gap → `invalid_local_time`, fall-back → earlier occurrence.
+- Decision: Use Luxon. Resolve local→UTC by testing zone offsets for that calendar day; zero matches = gap; multiple matches = pick earliest UTC.
+- Consequences: Cancel voids tickets / cancels pending orders / clears waitlist in-slice; paid refunds and webhooks wait for later slices.
+
 ### D9. Single migration for remaining domain tables
 
 - Status: accepted

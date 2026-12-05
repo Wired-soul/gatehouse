@@ -115,19 +115,19 @@ describe("R10–R13 auth", () => {
     );
   });
 
-  it("R12 more than 10 failures in 60s rate-limits even with good password", async () => {
+  it("R12: 10 wrong then correct password is 429; window expiry clears block", async () => {
     await registerUser(app, {
       email: "rate@example.com",
       password: "password-ok-1",
     });
 
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 10; i++) {
       const res = await app.inject({
         method: "POST",
         url: "/api/auth/login",
         payload: { email: "rate@example.com", password: "wrong-password" },
       });
-      assert.equal(res.statusCode, 401);
+      assert.equal(res.statusCode, 401, `failure ${i + 1}`);
     }
 
     const blocked = await app.inject({
@@ -138,8 +138,17 @@ describe("R10–R13 auth", () => {
     assert.equal(blocked.statusCode, 429);
     assert.equal(errorBody(blocked.json()).error.code, "rate_limited");
 
+    // Correct password during the block must not reset the counter.
+    const still = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: "rate@example.com", password: "password-ok-1" },
+    });
+    assert.equal(still.statusCode, 429);
+
     await db.query(
-      `UPDATE login_failures SET attempted_at = now() - interval '61 seconds'
+      `UPDATE login_rate_limits
+       SET window_started_at = now() - interval '61 seconds'
        WHERE email = $1`,
       ["rate@example.com"],
     );
@@ -150,6 +159,38 @@ describe("R10–R13 auth", () => {
       payload: { email: "rate@example.com", password: "password-ok-1" },
     });
     assert.equal(after.statusCode, 200);
+  });
+
+  it("R12 parallel bad logins cannot slip more than 10 past the limiter", async () => {
+    await registerUser(app, {
+      email: "parallel@example.com",
+      password: "password-ok-1",
+    });
+
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        app.inject({
+          method: "POST",
+          url: "/api/auth/login",
+          payload: {
+            email: "parallel@example.com",
+            password: "wrong-password",
+          },
+        }),
+      ),
+    );
+
+    const unauthorized = results.filter((r) => r.statusCode === 401).length;
+    const limited = results.filter((r) => r.statusCode === 429).length;
+    assert.equal(unauthorized + limited, 20);
+    assert.ok(unauthorized <= 10, `expected ≤10 × 401, got ${unauthorized}`);
+    assert.ok(limited >= 10, `expected ≥10 × 429, got ${limited}`);
+
+    const row = await db.query<{ failure_count: number }>(
+      `SELECT failure_count FROM login_rate_limits WHERE email = $1`,
+      ["parallel@example.com"],
+    );
+    assert.equal(row.rows[0].failure_count, 10);
   });
 
   it("R13 me and logout", async () => {
