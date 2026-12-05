@@ -114,4 +114,6 @@ PROOF_OK
 ### Summary
 
 - Removed `5432:5432` from `docker-compose.yml`; added `docker-compose.test.yml` override + `npm run test:db`. Logged D7/D8.
-- Pushing R10–R18 first, then a follow-up commit for the remaining-tables migration.
+- `npm test`: 32 passed. `check-compose` healthy; `secret-scan` ok; main compose has no published 5432 (`NO_DB_PORT_OK`).
+- Pushed R10–R18 as `bf75dd1`.
+- Follow-up: one migration adds remaining domain tables + R44 indexes (D9); schema tests included.

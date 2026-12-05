@@ -9,7 +9,7 @@ Gatehouse is a multi-tenant event ticketing API. Organizations create events and
 | Piece | Responsibility |
 | --- | --- |
 | app | Fastify (TypeScript) process: HTTP API, authn/authz, inventory transactions, in-process expiry and webhook outbox workers |
-| db | Postgres 16: tenants, events, orders, tickets, ledger, idempotency keys, rate-limit rows, webhook outbox, cover bytes |
+| db | Postgres 16: users/sessions/orgs, events (covers as `bytea`), ticket types, orders/items/tickets, waitlist, ledger, idempotency keys, login rate-limit rows, webhooks + delivery outbox |
 
 ## Data flow
 

@@ -68,3 +68,10 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Context: Spec requires slow salted hashes, logout, and 24h expiry.
 - Decision: argon2id for passwords. Opaque bearer tokens stored as SHA-256 hashes in `sessions` with `expires_at`. Login failures live in Postgres (`login_failures`) for the 10-per-60s limit.
 - Consequences: Native `argon2` build in the image; tests run with `--test-concurrency=1` so migrations and truncates stay orderly.
+
+### D9. Single migration for remaining domain tables
+
+- Status: accepted
+- Context: After auth/orgs, later slices need events through webhooks without mid-slice schema thrash. R44 load paths need indexes early.
+- Decision: One idempotent `migrate()` SQL block also creates `events` (with `cover_bytes` / `cover_content_type`), `ticket_types`, `orders`, `order_items`, `tickets`, `waitlist_entries`, `ledger_entries`, `idempotency_keys`, `webhooks`, and `webhook_deliveries` (outbox), with FKs/uniques and indexes aimed at public event list/detail, order detail, org orders, attendees, ledger, and outbox polling.
+- Consequences: Boot always applies the full schema. Feature slices add application code against tables that already exist.
