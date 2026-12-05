@@ -59,3 +59,33 @@ Session for kickoff: requirements and plan only (no application code yet).
 - `./scripts/secret-scan.sh`: ok (46 files).
 - Updated `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, this chat log.
 - R4 full cross-org 404 deferred until org membership exists; scaffold returns 401 for unauthenticated org access (R5).
+
+---
+
+## 2026-12-05 ~12:19 ET
+
+### User
+
+> Fix: judges run plain docker compose up from a fresh clone with no .env. Give POSTGRES_PASSWORD a default inside docker-compose.yml, use the same default in the app DATABASE_URL, and make env_file optional (required: false) so a missing .env never fails. Confirm the app healthcheck works in the image (curl installed, or use node). Then prove it the judges' way: docker compose down -v in ~/gatehouse to free port 8080, clone the repo into a clean folder, run docker compose up --build with no .env, and show GET /api/health returning 200. Log the decision in DECISIONS.md, put the proof output in the chat log, commit and push.
+
+### Summary
+
+- `docker-compose.yml`: `POSTGRES_PASSWORD` default `change-me` for db and `DATABASE_URL`; `env_file` `{ path: .env, required: false }`.
+- Runtime image already installs `curl`; healthcheck uses `curl -fsS http://127.0.0.1:8080/api/health`.
+- Logged **D6** in `docs/DECISIONS.md`. Updated compose tests and `.env.example`.
+- `npm test`: 19 passed. Pushed fix (`f7f4917`), then `docker compose down -v` in `~/gatehouse`.
+- Judge proof (clean clone, no `.env`):
+
+```
+Cloning into '/Users/co/gatehouse-judge-proof'...
+NO_ENV_OK
+HTTP_CODE=200
+BODY={"status":"ok"}
+{"status":"ok"}
+HTTP:200
+/usr/bin/curl
+curl 8.23.0 (aarch64-alpine-linux-musl) ...
+PROOF_OK
+```
+
+- Files changed: `docker-compose.yml`, `docs/DECISIONS.md`, `test/compose.test.ts`, `.env.example`, this chat log.
