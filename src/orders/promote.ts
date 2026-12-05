@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import type { FastifyInstance } from "fastify";
 import { remainingForTicketType } from "../events/remaining.js";
 import { newId } from "../ids.js";
+import { enqueueWebhookEvent } from "../webhooks/outbox.js";
 
 /**
  * Promote up to `units` waitlist entries for a ticket type.
@@ -90,5 +91,29 @@ export async function promoteWaitlistUnits(
       `DELETE FROM waitlist_entries WHERE ticket_type_id = $1 AND user_id = $2`,
       [ticketTypeId, userId],
     );
+
+    const event = await client.query<{
+      org_id: string;
+      team_id: string | null;
+    }>(`SELECT org_id, team_id FROM events WHERE id = $1`, [type.event_id]);
+    if (event.rows[0]) {
+      await enqueueWebhookEvent(client, {
+        orgId: event.rows[0].org_id,
+        eventType: "waitlist.promoted",
+        deliveryKey: `waitlist.promoted:${orderId}`,
+        eventTeamId: event.rows[0].team_id,
+        payload: {
+          id: `waitlist.promoted:${orderId}`,
+          type: "waitlist.promoted",
+          created_at: new Date().toISOString(),
+          data: {
+            order_id: orderId,
+            user_id: userId,
+            ticket_type_id: ticketTypeId,
+            event_id: type.event_id,
+          },
+        },
+      });
+    }
   }
 }

@@ -41,8 +41,8 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Error code `invalid_order_state` | R28 | double pay; pay after expiry | done |
 | Error code `already_refunded` | R32 | staff forbidden; already_refunded; ticket_checked_in | done |
 | Error code `ticket_checked_in` | R32 | staff forbidden; already_refunded; ticket_checked_in | done |
-| Error code `not_sold_out` | R34 | — | gap |
-| Error code `already_on_waitlist` | R34 | — | gap |
+| Error code `not_sold_out` | R34 | join/leave/me; not_sold_out | done |
+| Error code `already_on_waitlist` | R34 | join/leave/me; already_on_waitlist | done |
 | Error code `already_checked_in` | R35 | — | gap |
 | Error code `ticket_void` | R35 | — | gap |
 | Error code `payload_too_large` | R3 | JSON/cover/CSV oversize | done |
@@ -105,7 +105,8 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Webhook URL private/loopback/metadata block | R42 | webhook URL rules + register reject | done |
 | Refunds + ledger | R32–R33 | partial/full; concurrent buy/refund summary | done |
 | Lead refunds/ledger scoped | R56 | lead refunds led; 403 unled; 404 hidden; concurrent key | done |
-| Waitlist promote | R34 | — | gap |
+| Waitlist promote | R34 | promote on refund; event cancel clears | done |
+| Waitlist sales window / event started → sales_closed | R34 | join before window or after start | done |
 | Check-in + attendees | R35–R36 | — | gap |
 | CSV import/export | R37–R38 | — | gap |
 | Cover images magic bytes + Postgres storage | R39 | body-limit auth path only | partial |
