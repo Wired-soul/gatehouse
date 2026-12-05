@@ -37,6 +37,14 @@ export async function requireOwner(
   return membership;
 }
 
+export async function requireStaffOrOwner(
+  db: Db | PoolClient,
+  orgId: string,
+  userId: string,
+): Promise<Membership> {
+  return requireMembership(db, orgId, userId);
+}
+
 export async function orgExists(
   db: Db | PoolClient,
   orgId: string,

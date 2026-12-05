@@ -59,5 +59,6 @@ Wrong bodies and `5xx` responses are bugs. Write the counts in the README.
 | --- | --- | --- |
 | Scaffold | R1–R3, R5–R9 (R4 full authz with orgs deferred) | Health, errors, body limits, pagination helper, env/compose, opaque ids |
 | Auth + orgs | R10–R18 (+ R4 on org routes) | Register/login/logout/me, rate limit, orgs/members, tenant 404, last-owner race |
+| Events | R19–R25 | Org/public events, Luxon DST, publish/cancel, ticket types + remaining |
 
 `check-compose.sh` tears the stack down when it finishes.

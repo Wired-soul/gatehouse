@@ -8,6 +8,7 @@ import { loadConfig, type AppConfig } from "./config.js";
 import type { Db } from "./db.js";
 import { AppError, errorResponse } from "./errors.js";
 import { registerAuthRoutes } from "./routes/auth.js";
+import { registerEventRoutes } from "./routes/events.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerOrgRoutes } from "./routes/orgs.js";
 import { registerUploadRoutes } from "./routes/uploads.js";
@@ -64,6 +65,7 @@ export async function createApp(
   await registerHealthRoutes(app);
   await registerAuthRoutes(app);
   await registerOrgRoutes(app);
+  await registerEventRoutes(app);
   await registerUploadRoutes(app);
 
   app.setNotFoundHandler((_req, reply) => {

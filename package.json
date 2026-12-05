@@ -17,10 +17,12 @@
     "@fastify/multipart": "9.0.3",
     "argon2": "^0.41.1",
     "fastify": "5.2.1",
+    "luxon": "^3.5.0",
     "pg": "8.13.3"
   },
   "devDependencies": {
     "@types/argon2": "^0.15.0",
+    "@types/luxon": "^3.4.2",
     "@types/node": "22.13.10",
     "@types/pg": "8.11.11",
     "tsx": "4.19.3",
