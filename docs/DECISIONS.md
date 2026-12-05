@@ -104,6 +104,13 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Decision: One idempotent `migrate()` SQL block also creates `events` (with `cover_bytes` / `cover_content_type`), `ticket_types`, `orders`, `order_items`, `tickets`, `waitlist_entries`, `ledger_entries`, `idempotency_keys`, `webhooks`, and `webhook_deliveries` (outbox), with FKs/uniques and indexes aimed at public event list/detail, order detail, org orders, attendees, ledger, and outbox polling.
 - Consequences: Boot always applies the full schema. Feature slices add application code against tables that already exist.
 
+### D14. DATABASE_URL required in process env (no hardcoded fallback)
+
+- Status: accepted
+- Context: R45 / reviewer: hardcoded DB URLs in app/helpers hide misconfiguration.
+- Decision: `loadConfig` and `createApp` require `DATABASE_URL` from env. Tests set it via `test/setup-env.ts` (or the shell). Compose still supplies defaults in `docker-compose.yml` so `docker compose up` works with no `.env`.
+- Consequences: Missing `DATABASE_URL` fails fast locally; judges using compose are unaffected.
+
 ### D13. Addendum A open readings
 
 - Status: accepted

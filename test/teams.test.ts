@@ -297,6 +297,55 @@ describe("R49–R55 teams", () => {
     void noTeam;
   });
 
+  it("R55 lead can move event between teams they lead; staff cannot set uncovered team", async () => {
+    const owner = await registerUser(app, { email: "own55@example.com" });
+    const lead = await registerUser(app, { email: "lead55@example.com" });
+    const org = await createOrg(app, owner.token, "move-org");
+    await addStaff(app, owner.token, org.id, lead.user.email);
+    const a = await createTeam(app, owner.token, org.id, "A");
+    const b = await createTeam(app, owner.token, org.id, "B");
+    const aId = a.json().team.id as string;
+    const bId = b.json().team.id as string;
+    await app.inject({
+      method: "POST",
+      url: `/api/orgs/${org.id}/teams/${aId}/members`,
+      headers: authHeader(owner.token),
+      payload: { user_id: lead.user.id, role: "lead" },
+    });
+    await app.inject({
+      method: "POST",
+      url: `/api/orgs/${org.id}/teams/${bId}/members`,
+      headers: authHeader(owner.token),
+      payload: { user_id: lead.user.id, role: "lead" },
+    });
+    const created = await app.inject({
+      method: "POST",
+      url: `/api/orgs/${org.id}/events`,
+      headers: authHeader(lead.token),
+      payload: { ...eventBody, title: "Movable", team_id: aId },
+    });
+    assert.equal(created.statusCode, 201);
+    const eventId = created.json().event.id as string;
+
+    const moved = await app.inject({
+      method: "PATCH",
+      url: `/api/orgs/${org.id}/events/${eventId}`,
+      headers: authHeader(lead.token),
+      payload: { team_id: bId },
+    });
+    assert.equal(moved.statusCode, 200);
+    assert.equal(moved.json().event.team_id, bId);
+
+    const c = await createTeam(app, owner.token, org.id, "C");
+    const uncovered = await app.inject({
+      method: "POST",
+      url: `/api/orgs/${org.id}/events`,
+      headers: authHeader(lead.token),
+      payload: { ...eventBody, title: "Nope", team_id: c.json().team.id },
+    });
+    assert.equal(uncovered.statusCode, 403);
+  });
+
   it("R51 staff cannot create root; lead can create child", async () => {
     const owner = await registerUser(app, { email: "own3@example.com" });
     const staff = await registerUser(app, { email: "stf3@example.com" });

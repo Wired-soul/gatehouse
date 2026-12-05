@@ -10,7 +10,7 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Error envelope `{"error":{"code","message"}}` | R3 | `unknown route returns 404 not_found in spec shape` | done |
 | Status 400 invalid input | R3 | multiple validation tests | done |
 | Status 401 missing/invalid/expired token | R7 | `invalid bearer returns 401 unauthenticated` | done |
-| Status 402 payment failed | R28 | — | gap |
+| Status 402 payment failed | R28 | payment_declined card | done |
 | Status 403 authenticated but forbidden | R17 | org member role tests | done |
 | Status 404 missing or not allowed to see | R4 | org outsider 404 tests | done |
 | Status 409 state conflict | R10/R14/R18 | email_taken / slug_taken / last_owner | done |
@@ -20,11 +20,11 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Precedence 401 → 404 → 403 → 400 → 409 | R5 | `org route without token returns 401`; PATCH staff 403 before validation | done |
 | Error code `validation_error` | R3 | short password / bad slug / etc. | done |
 | Error code `invalid_local_time` | R20 | DST gap test | done |
-| Error code `invalid_card` | R28 | — | gap |
-| Error code `max_per_order_exceeded` | R26 | — | gap |
+| Error code `invalid_card` | R28 | cards decline/invalid/double pay | done |
+| Error code `max_per_order_exceeded` | R26 | sold_out and max_per_order_exceeded | done |
 | Error code `unsupported_media_type` | R39 | — | gap |
 | Error code `unauthenticated` | R11 | login / bearer tests | done |
-| Error code `payment_declined` | R28 | — | gap |
+| Error code `payment_declined` | R28 | cards decline stays pending | done |
 | Error code `forbidden` | R17 | staff add-member 403 | done |
 | Error code `not_found` | R4 | outsider / unknown routes | done |
 | Error code `email_taken` | R10 | duplicate email test | done |
@@ -34,10 +34,10 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Error code `no_ticket_types` | R22 | publish without types | done |
 | Error code `event_cancelled` | R21–R23 | patch/publish/cancel cancelled | done |
 | Error code `quantity_below_sold` | R24 | quantity_below_sold test | done |
-| Error code `sold_out` | R26 | — | gap |
+| Error code `sold_out` | R26 | sold_out and parallel oversell | done |
 | Error code `sales_closed` | R26 | — | gap |
-| Error code `idempotency_conflict` | R27 | — | gap |
-| Error code `invalid_order_state` | R28 | — | gap |
+| Error code `idempotency_conflict` | R27 | idempotency replay/conflict | done |
+| Error code `invalid_order_state` | R28 | double pay; pay after expiry | done |
 | Error code `already_refunded` | R32 | — | gap |
 | Error code `ticket_checked_in` | R32 | — | gap |
 | Error code `not_sold_out` | R34 | — | gap |
@@ -94,8 +94,16 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Public detail draft/cancelled 404 | R25 | public list/detail | done |
 | Strict JSON integers (no string `"5"`, no floats for cents) | R24/R46 | `rejects string and float price_cents / quantity` | done |
 | Unexpected fields → 4xx | R46 | `rejects unknown fields on register`; ticket-type unknown | done |
-| Orders create/hold/pay/expire/idempotency | R26–R31 | — | gap |
+| Orders create/hold/pay/expire/idempotency | R26–R31 | orders suite | done |
+| Env ORDER_HOLD_SECONDS used for expires_at | R8/R26 | hold then pay expires_at present | done |
+| 50 parallel last-10 tickets exactly 10 sold | R26 | parallel buyers test | done |
+| R26 draft/cancelled 404 before idempotency | R26 | draft event 404 before key consumed | done |
+| R27 concurrent same key = one order | R27 | 10 concurrent same key | done |
+| R28 pay/cancel authz 403 staff 404 outsider | R28 | staff/owner 403 outsider 404 | done |
+| R29 cancel releases; pay after expiry 409 | R29 | cancel releases; expiry marks expired | done |
+| Webhook URL private/loopback/metadata block | R42 | — | gap |
 | Refunds + ledger | R32–R33 | — | gap |
+| Lead refunds/ledger scoped | R56 | — | gap |
 | Waitlist promote | R34 | — | gap |
 | Check-in + attendees | R35–R36 | — | gap |
 | CSV import/export | R37–R38 | — | gap |
@@ -123,8 +131,9 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | PATCH/DELETE owner; cycle; deepest-after-move; team_not_empty | R52 | depth, cycle, not_empty | done |
 | Memberships: org member, first/last owner-only, subtree lead, already_member | R53 | first/last owner-only; already_member; org remove clears | done |
 | visibleEvents / leadsEvent recursive CTE; Music isolation; 404 vs 403 | R54 | Music cannot see Toronto or Sports | done |
-| Event team_id same org; create/move rules | R55 | lead cannot set null; Music isolation create | done |
+| Event team_id same org; create/move rules | R55 | lead move between led teams; uncovered create 403; lead null 403 | done |
 | Lead refunds/ledger/webhooks scoped | R56 | — | gap |
+| First team / last team owner-only | R53 | first/last owner-only test | done |
 | Error codes team_too_deep, team_cycle, team_not_empty | R57 | depth/cycle/not_empty tests | done |
 | POST/GET/PATCH/DELETE team endpoints table | R50–R53 | teams route tests | done |
 | Cover / order / attendee lists filtered by visibility | R54 | — | gap |

@@ -16,7 +16,9 @@ export async function remainingForTicketType(
     `SELECT COALESCE(SUM(oi.quantity), 0)::text AS n
      FROM order_items oi
      JOIN orders o ON o.id = oi.order_id
-     WHERE oi.ticket_type_id = $1 AND o.status = 'pending'`,
+     WHERE oi.ticket_type_id = $1
+       AND o.status = 'pending'
+       AND (o.expires_at IS NULL OR o.expires_at > now())`,
     [ticketTypeId],
   );
   const soldN = Number.parseInt(sold.rows[0]?.n ?? "0", 10);
@@ -37,7 +39,9 @@ export async function soldPlusHeld(
     `SELECT COALESCE(SUM(oi.quantity), 0)::text AS n
      FROM order_items oi
      JOIN orders o ON o.id = oi.order_id
-     WHERE oi.ticket_type_id = $1 AND o.status = 'pending'`,
+     WHERE oi.ticket_type_id = $1
+       AND o.status = 'pending'
+       AND (o.expires_at IS NULL OR o.expires_at > now())`,
     [ticketTypeId],
   );
   return (

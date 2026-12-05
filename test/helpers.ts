@@ -3,9 +3,12 @@ import { createApp } from "../src/app.js";
 import { createPool, type Db, waitForDb } from "../src/db.js";
 import { migrate } from "../src/migrate.js";
 
-const DATABASE_URL =
-  process.env.DATABASE_URL ??
-  "postgresql://app:change-me@127.0.0.1:5432/app";
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!DATABASE_URL) {
+  throw new Error(
+    "DATABASE_URL is required for tests (set in env or via test/setup-env.ts)",
+  );
+}
 
 let sharedPool: Db | null = null;
 
@@ -32,7 +35,11 @@ export async function buildApp(): Promise<{
 }> {
   const db = await getTestDb();
   await resetDb(db);
-  const app = await createApp({ logger: false, db });
+  const app = await createApp({
+    logger: false,
+    db,
+    env: { DATABASE_URL },
+  });
   return { app, db };
 }
 

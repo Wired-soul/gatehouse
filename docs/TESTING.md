@@ -61,6 +61,7 @@ Wrong bodies and `5xx` responses are bugs. Write the counts in the README.
 | Auth + orgs | R10–R18 (+ R4 on org routes) | Register/login/logout/me, rate limit, orgs/members, tenant 404, last-owner race |
 | Events | R19–R25 | Org/public events, Luxon DST, publish/cancel, ticket types + remaining |
 | Addendum A schema | R49 | teams, team_members, events.team_id, webhooks.owner_user_id |
-| Teams | R50–R55, R57 | CRUD, depth/cycle, memberships, visibleEvents matrix |
+| Teams | R50–R55, R57 | CRUD, depth/cycle, memberships, visibleEvents matrix, team_id move |
+| Orders | R26–R31 | Hold/pay/free/sold_out/idempotency/50-parallel/cancel/authz/expiry |
 
 `check-compose.sh` tears the stack down when it finishes.

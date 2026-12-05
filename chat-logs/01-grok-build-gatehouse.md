@@ -164,5 +164,8 @@ PROOF_OK
 - Wrote `docs/COVERAGE.md` for SPEC through R1–R25 (+ later gaps).
 - Suite: 46 pass / 0 fail (~276s). secret-scan ok. check-compose healthy.
 - Pushed `ef674d2` to main. Open COVERAGE: R26–R43 gap; several partials (cancel refunds, R44 load, fuzz).
-- Step 2–3: copied Addendum A (cmp OK), SPEC Spec Changes, R49–R57 requirements, teams schema + CRUD + `visibleEvents`/`leadsEvent`, Music isolation tests. Suite 50 pass.
+- Step 2–3: copied Addendum A (cmp OK), SPEC Spec Changes, R49–R57 requirements, teams schema + CRUD + `visibleEvents`/`leadsEvent`, Music isolation tests. Suite 50 pass. Pushed `7e5363f`.
+- Step 4a–b WIP parked; orders agent stopped with no duplicate files.
+- Prep: R45 DATABASE_URL from env only; R55 move test; forceConsistentCasingInFileNames; quoted test glob.
+- Slice 1 Orders R26–R31: 404 before idempotency, advisory-lock concurrent keys, FOR UPDATE stock, pay/cancel authz, expiry sweeper + promote helper, 50-parallel oversell.
 

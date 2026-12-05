@@ -10,6 +10,7 @@ import { AppError, errorResponse } from "./errors.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerEventRoutes } from "./routes/events.js";
 import { registerHealthRoutes } from "./routes/health.js";
+import { registerOrderRoutes } from "./routes/orders.js";
 import { registerOrgRoutes } from "./routes/orgs.js";
 import { registerTeamRoutes } from "./routes/teams.js";
 import { registerUploadRoutes } from "./routes/uploads.js";
@@ -35,10 +36,10 @@ export async function createApp(
   opts: AppOptions,
 ): Promise<FastifyInstance> {
   const env: NodeJS.Dict<string> = {
-    DATABASE_URL: "postgresql://app:change-me@127.0.0.1:5432/app",
     ...process.env,
     ...(opts.env ?? {}),
   };
+  // R45: no hardcoded DATABASE_URL. loadConfig throws if missing.
   const config = opts.config ?? loadConfig(env);
 
   const app = Fastify({
@@ -68,6 +69,7 @@ export async function createApp(
   await registerOrgRoutes(app);
   await registerTeamRoutes(app);
   await registerEventRoutes(app);
+  await registerOrderRoutes(app);
   await registerUploadRoutes(app);
 
   app.setNotFoundHandler((_req, reply) => {

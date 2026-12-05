@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createPool, waitForDb } from "./db.js";
 import { migrate } from "./migrate.js";
+import { startExpirySweeper } from "./orders/expire.js";
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -10,8 +11,10 @@ async function main(): Promise<void> {
   await migrate(pool);
 
   const app = await createApp({ config, db: pool, logger: true });
+  const sweeper = startExpirySweeper(app);
 
   const close = async () => {
+    clearInterval(sweeper);
     await app.close();
     await pool.end();
   };
