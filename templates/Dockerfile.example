@@ -1,0 +1,26 @@
+# EXAMPLE ONLY. Copy to Dockerfile at the repo root and adapt it.
+# Replace the base image, the build, and the start command with the stack
+# chosen at kickoff. Do not copy .env into the image. Do not put secrets here.
+# Add a .dockerignore that excludes .env, .git, and local junk.
+
+FROM debian:bookworm-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 --shell /usr/sbin/nologin app
+
+WORKDIR /app
+
+# Copy dependency manifests and build the app here, as the root user,
+# then copy the runtime files and drop to the app user.
+COPY --chown=app:app . /app
+
+USER app
+
+ENV PORT=8080
+EXPOSE 8080
+
+# Bind the process to 0.0.0.0. Replace this command with the real start.
+# It exits on purpose so an unadapted example is not mistaken for the app.
+CMD ["sh", "-c", "echo 'Replace CMD with the app start command' >&2; exit 1"]

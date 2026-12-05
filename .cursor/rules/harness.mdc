@@ -1,0 +1,8 @@
+---
+description: Hackathon harness. Read AGENTS.md before any code.
+alwaysApply: true
+---
+
+Follow AGENTS.md at the repo root. It is the source of truth.
+
+Before application code: write docs/SPEC.md (verbatim spec) and docs/REQUIREMENTS.md (numbered, testable). Work test-first. Keep `docker compose up` working. Do not invent requirements. Log decisions in docs/DECISIONS.md. On a mid-event twist, re-read the spec, diff the requirements, update tests, then change code, then update docs.
