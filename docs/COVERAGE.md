@@ -35,7 +35,8 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Error code `event_cancelled` | R21–R23 | patch/publish/cancel cancelled | done |
 | Error code `quantity_below_sold` | R24 | quantity_below_sold test | done |
 | Error code `sold_out` | R26 | sold_out and parallel oversell | done |
-| Error code `sales_closed` | R26 | — | gap |
+| Error code `sales_closed` | R26 | replay after start; fresh key sales_closed | done |
+| Idempotency replay before sales_closed | R27 | replay after event starts returns original | done |
 | Error code `idempotency_conflict` | R27 | idempotency replay/conflict | done |
 | Error code `invalid_order_state` | R28 | double pay; pay after expiry | done |
 | Error code `already_refunded` | R32 | staff forbidden; already_refunded; ticket_checked_in | done |

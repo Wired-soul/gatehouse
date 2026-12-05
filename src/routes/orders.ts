@@ -322,10 +322,6 @@ export async function registerOrderRoutes(
     const items = parseItems(body);
     const hash = requestHash(items);
 
-    if (new Date(ev.starts_at).getTime() <= Date.now()) {
-      throw new AppError(409, "sales_closed", "Sales are closed");
-    }
-
     const client = await app.db.connect();
     try {
       await client.query("BEGIN");
@@ -354,6 +350,12 @@ export async function registerOrderRoutes(
         return reply
           .status(existingKey.rows[0].response_status)
           .send(existingKey.rows[0].response_body);
+      }
+
+      // After idempotency replay: a stored key still returns the original
+      // response even if the event has since started (sales_closed).
+      if (new Date(ev.starts_at).getTime() <= Date.now()) {
+        throw new AppError(409, "sales_closed", "Sales are closed");
       }
 
       const typeIds = items.map((i) => i.ticket_type_id).sort();

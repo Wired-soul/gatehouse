@@ -265,6 +265,53 @@ describe("R26–R31 orders", () => {
     assert.equal(ids.size, 1);
   });
 
+  it("R27 replay after event starts returns original, not sales_closed", async () => {
+    const ctx = await setupPublished(app, { quantity: 5 });
+    const buyer = await registerUser(app, { email: "replay-sc@example.com" });
+    const body = { items: [{ ticket_type_id: ctx.ttId, quantity: 1 }] };
+    const first = await app.inject({
+      method: "POST",
+      url: `/api/events/${ctx.eventId}/orders`,
+      headers: {
+        ...authHeader(buyer.token),
+        "idempotency-key": "replay-after-start",
+      },
+      payload: body,
+    });
+    assert.equal(first.statusCode, 201);
+    const orderId = first.json().order.id as string;
+
+    await db.query(
+      `UPDATE events SET starts_at = now() - interval '1 hour',
+         ends_at = now() + interval '1 hour' WHERE id = $1`,
+      [ctx.eventId],
+    );
+
+    const fresh = await app.inject({
+      method: "POST",
+      url: `/api/events/${ctx.eventId}/orders`,
+      headers: {
+        ...authHeader(buyer.token),
+        "idempotency-key": "fresh-after-start",
+      },
+      payload: body,
+    });
+    assert.equal(fresh.statusCode, 409);
+    assert.equal(errorBody(fresh.json()).error.code, "sales_closed");
+
+    const replay = await app.inject({
+      method: "POST",
+      url: `/api/events/${ctx.eventId}/orders`,
+      headers: {
+        ...authHeader(buyer.token),
+        "idempotency-key": "replay-after-start",
+      },
+      payload: body,
+    });
+    assert.equal(replay.statusCode, 201);
+    assert.equal(replay.json().order.id, orderId);
+  });
+
   it("R26 50 parallel buyers for last 10 tickets → exactly 10 sold", async () => {
     const ctx = await setupPublished(app, {
       price_cents: 0,
