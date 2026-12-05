@@ -14,7 +14,11 @@ import {
   requireVisibleEvent,
   visibleEventsSql,
 } from "../orgs/teams-access.js";
-import { encodeCursor, parsePagination } from "../pagination.js";
+import {
+  cursorTsSql,
+  encodeCursor,
+  parsePagination,
+} from "../pagination.js";
 import {
   assertEndsAfterStarts,
   assertIanaZone,
@@ -41,6 +45,7 @@ type EventRow = {
   cover_bytes: Buffer | null;
   team_id: string | null;
   created_at: Date | string;
+  cursor_ts?: string;
 };
 
 type TicketTypeRow = {
@@ -237,7 +242,8 @@ export async function registerEventRoutes(
     const result = await app.db.query<EventRow>(
       `SELECT e.id, e.org_id, e.title, e.description, e.timezone,
               e.starts_at_local, e.ends_at_local, e.starts_at, e.ends_at,
-              e.status, e.cover_bytes, e.team_id, e.created_at
+              e.status, e.cover_bytes, e.team_id, e.created_at,
+              ${cursorTsSql("e.created_at")} AS cursor_ts
        FROM events e
        WHERE ${where}
        ORDER BY e.created_at ASC, e.id ASC
@@ -248,7 +254,7 @@ export async function registerEventRoutes(
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: toIsoZ(page[page.length - 1].created_at),
+            createdAt: page[page.length - 1].cursor_ts!,
             id: page[page.length - 1].id,
           })
         : null;
@@ -704,7 +710,8 @@ export async function registerEventRoutes(
     const result = await app.db.query<EventRow>(
       `SELECT e.id, e.org_id, e.title, e.description, e.timezone,
               e.starts_at_local, e.ends_at_local, e.starts_at, e.ends_at,
-              e.status, e.cover_bytes, e.created_at
+              e.status, e.cover_bytes, e.created_at,
+              ${cursorTsSql("e.created_at")} AS cursor_ts
        FROM events e
        JOIN organizations o ON o.id = e.org_id
        WHERE ${whereParts.join(" AND ")}
@@ -718,7 +725,7 @@ export async function registerEventRoutes(
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: toIsoZ(page[page.length - 1].created_at),
+            createdAt: page[page.length - 1].cursor_ts!,
             id: page[page.length - 1].id,
           })
         : null;

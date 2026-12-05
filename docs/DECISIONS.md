@@ -104,6 +104,13 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Decision: One idempotent `migrate()` SQL block also creates `events` (with `cover_bytes` / `cover_content_type`), `ticket_types`, `orders`, `order_items`, `tickets`, `waitlist_entries`, `ledger_entries`, `idempotency_keys`, `webhooks`, and `webhook_deliveries` (outbox), with FKs/uniques and indexes aimed at public event list/detail, order detail, org orders, attendees, ledger, and outbox polling.
 - Consequences: Boot always applies the full schema. Feature slices add application code against tables that already exist.
 
+### D16. Cursor timestamps keep Postgres microseconds
+
+- Status: accepted
+- Context: Keyset pagination used `Date#toISOString()` (ms) while `timestamptz` stores µs, so `(created_at, id) > cursor` re-matched the last row forever.
+- Decision: Encode cursors with `to_char(... AT TIME ZONE 'UTC', '...SS.US"Z"')` selected alongside each page row; compare with `::timestamptz`.
+- Consequences: limit=1 walks return distinct ids and a null `next_cursor` at the end.
+
 ### D15. Security headers via onSend
 
 - Status: accepted

@@ -4,9 +4,9 @@ import { AppError } from "../errors.js";
 import { newId } from "../ids.js";
 import { requireMembership, requireOwner } from "../orgs/access.js";
 import {
+  cursorTsSql,
   encodeCursor,
   parsePagination,
-  type CursorPayload,
 } from "../pagination.js";
 import type { MembershipRole, Org, PublicUser } from "../types.js";
 import {
@@ -23,6 +23,7 @@ type OrgRow = {
   name: string;
   slug: string;
   created_at: Date | string;
+  cursor_ts?: string;
   role?: MembershipRole;
 };
 
@@ -32,16 +33,11 @@ type MemberRow = {
   name: string;
   role: MembershipRole;
   created_at: Date | string;
+  cursor_ts?: string;
 };
 
 function toOrg(row: OrgRow): Org {
   return { id: row.id, name: row.name, slug: row.slug };
-}
-
-function toIso(value: Date | string): string {
-  return value instanceof Date
-    ? value.toISOString()
-    : new Date(value).toISOString();
 }
 
 function isUniqueViolation(err: unknown): boolean {
@@ -102,7 +98,8 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
     params.push(limit + 1);
 
     const result = await app.db.query<OrgRow>(
-      `SELECT o.id, o.name, o.slug, m.created_at, m.role
+      `SELECT o.id, o.name, o.slug, m.created_at, m.role,
+              ${cursorTsSql("m.created_at")} AS cursor_ts
        FROM memberships m
        JOIN organizations o ON o.id = m.org_id
        WHERE ${where}
@@ -119,7 +116,7 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: toIso(page[page.length - 1].created_at),
+            createdAt: page[page.length - 1].cursor_ts!,
             id: page[page.length - 1].id,
           })
         : null;
@@ -160,7 +157,8 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
     params.push(limit + 1);
 
     const result = await app.db.query<MemberRow>(
-      `SELECT m.user_id, u.email::text AS email, u.name, m.role, m.created_at
+      `SELECT m.user_id, u.email::text AS email, u.name, m.role, m.created_at,
+              ${cursorTsSql("m.created_at")} AS cursor_ts
        FROM memberships m
        JOIN users u ON u.id = m.user_id
        WHERE ${where}
@@ -181,9 +179,9 @@ export async function registerOrgRoutes(app: FastifyInstance): Promise<void> {
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: toIso(page[page.length - 1].created_at),
+            createdAt: page[page.length - 1].cursor_ts!,
             id: page[page.length - 1].user_id,
-          } satisfies CursorPayload)
+          })
         : null;
 
     return reply.status(200).send({ items, next_cursor: next });

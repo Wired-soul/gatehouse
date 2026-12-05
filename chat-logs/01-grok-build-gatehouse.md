@@ -181,5 +181,18 @@ PROOF_OK
 
 - Slice 2 Refunds R32–R33 + R56 lead scoped ledger/refunds; ticket_checked_in; concurrent same-key refund; teams-access on event-scoped refund routes.
 - Security headers via Fastify onSend + tests.
-- Next: orders idempotency-before-sales_closed as separate commit, then waitlist.
+- Pushed `07f0860` refunds+headers (65); `4414b38` sales_closed replay (66).
+- R6: cursor µs via to_char; no-repeat limit=1 walks.
+
+---
+
+## 2026-12-05 ~16:03 ET
+
+### User
+
+> Clean-clone black-box of 38df610 (169/178). Push refunds+headers; R6 cursor µs bug; R23 cancel refunds; flat GET /api/orgs; then R33–R43 until 6pm; final 6:40.
+
+### Summary
+
+- Continuing from that order after refunds/sales_closed already on main.
 

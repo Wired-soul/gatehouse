@@ -10,7 +10,11 @@ import {
   leadsEvent,
 } from "../orgs/teams-access.js";
 import { promoteWaitlistUnits } from "../orders/promote.js";
-import { encodeCursor, parsePagination } from "../pagination.js";
+import {
+  cursorTsSql,
+  encodeCursor,
+  parsePagination,
+} from "../pagination.js";
 import { rejectUnknownFields, requireObject } from "../validate.js";
 
 function idempotencyKeyFromHeader(
@@ -333,8 +337,10 @@ export async function registerRefundRoutes(
       type: string;
       amount_cents: number;
       created_at: Date | string;
+      cursor_ts: string;
     }>(
-      `SELECT le.* FROM ledger_entries le WHERE ${where}
+      `SELECT le.*, ${cursorTsSql("le.created_at")} AS cursor_ts
+       FROM ledger_entries le WHERE ${where}
        ORDER BY le.created_at ASC, le.id ASC LIMIT $${params.length}`,
       params,
     );
@@ -342,7 +348,7 @@ export async function registerRefundRoutes(
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: new Date(page[page.length - 1].created_at).toISOString(),
+            createdAt: page[page.length - 1].cursor_ts,
             id: page[page.length - 1].id,
           })
         : null;

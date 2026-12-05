@@ -49,7 +49,7 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Error code `rate_limited` | R12 | 10 wrong then correct → 429 | done |
 | Pagination default 50 max 100 clamp | R6 | pagination helper tests | done |
 | Pagination bad limit/cursor → 400 | R6 | rejects limit under 1 / unknown cursor | done |
-| Pagination oldest first + next_cursor | R6 | org/event list tests (partial chaining) | partial |
+| Pagination oldest first + next_cursor | R6 | cursor pagination no repeats (3×limit=1) | done |
 | Money integer cents | R7/R24 | ticket type create with ints | done |
 | Timestamps UTC ISO with Z | R7/R20 | event response starts_at/ends_at | done |
 | Opaque unguessable IDs | R7 | `generates unguessable opaque string IDs` | done |

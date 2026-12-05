@@ -12,6 +12,15 @@ export type Pagination = {
 
 const CURSOR_PREFIX = "v1:";
 
+/**
+ * SQL: timestamptz → UTC text with microseconds for keyset cursors.
+ * Node Date / toISOString() only keep milliseconds; casting that back makes
+ * `(created_at, id) > cursor` match the same row forever.
+ */
+export function cursorTsSql(columnSql: string): string {
+  return `to_char(${columnSql} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+}
+
 export function encodeCursor(payload: CursorPayload): string {
   return CURSOR_PREFIX + Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
 }

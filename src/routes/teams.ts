@@ -10,7 +10,11 @@ import {
   teamInSubtree,
   userTeamIds,
 } from "../orgs/teams-access.js";
-import { encodeCursor, parsePagination } from "../pagination.js";
+import {
+  cursorTsSql,
+  encodeCursor,
+  parsePagination,
+} from "../pagination.js";
 import {
   rejectUnknownFields,
   requireObject,
@@ -136,8 +140,9 @@ export async function registerTeamRoutes(app: FastifyInstance): Promise<void> {
       where += ` AND (created_at, id) > ($2::timestamptz, $3)`;
     }
     params.push(limit + 1);
-    const result = await app.db.query<TeamRow>(
-      `SELECT id, org_id, parent_team_id, name, depth, created_at
+    const result = await app.db.query<TeamRow & { cursor_ts: string }>(
+      `SELECT id, org_id, parent_team_id, name, depth, created_at,
+              ${cursorTsSql("created_at")} AS cursor_ts
        FROM teams WHERE ${where}
        ORDER BY created_at ASC, id ASC
        LIMIT $${params.length}`,
@@ -147,7 +152,7 @@ export async function registerTeamRoutes(app: FastifyInstance): Promise<void> {
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: toIso(page[page.length - 1].created_at),
+            createdAt: page[page.length - 1].cursor_ts,
             id: page[page.length - 1].id,
           })
         : null;
@@ -331,8 +336,10 @@ export async function registerTeamRoutes(app: FastifyInstance): Promise<void> {
       name: string;
       role: "lead" | "member";
       created_at: Date | string;
+      cursor_ts: string;
     }>(
-      `SELECT tm.user_id, u.email::text AS email, u.name, tm.role, tm.created_at
+      `SELECT tm.user_id, u.email::text AS email, u.name, tm.role, tm.created_at,
+              ${cursorTsSql("tm.created_at")} AS cursor_ts
        FROM team_members tm
        JOIN users u ON u.id = tm.user_id
        WHERE ${where}
@@ -344,7 +351,7 @@ export async function registerTeamRoutes(app: FastifyInstance): Promise<void> {
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: toIso(page[page.length - 1].created_at),
+            createdAt: page[page.length - 1].cursor_ts,
             id: page[page.length - 1].user_id,
           })
         : null;
@@ -485,10 +492,4 @@ export async function registerTeamRoutes(app: FastifyInstance): Promise<void> {
       return reply.status(204).send();
     },
   );
-}
-
-function toIso(value: Date | string): string {
-  return value instanceof Date
-    ? value.toISOString()
-    : new Date(value).toISOString();
 }

@@ -8,7 +8,11 @@ import { newId } from "../ids.js";
 import { requireMembership, requireStaffOrOwner } from "../orgs/access.js";
 import { canSeeEvent, visibleEventsSql } from "../orgs/teams-access.js";
 import { promoteWaitlistUnits } from "../orders/promote.js";
-import { encodeCursor, parsePagination } from "../pagination.js";
+import {
+  cursorTsSql,
+  encodeCursor,
+  parsePagination,
+} from "../pagination.js";
 import {
   rejectUnknownFields,
   requireInt,
@@ -25,6 +29,7 @@ type OrderRow = {
   expires_at: Date | string | null;
   card_last4: string | null;
   created_at: Date | string;
+  cursor_ts?: string;
 };
 
 type TicketRow = {
@@ -38,6 +43,7 @@ type TicketRow = {
   status: string;
   checked_in_at: Date | string | null;
   created_at: Date | string;
+  cursor_ts?: string;
 };
 
 function toIsoZ(value: Date | string | null): string | null {
@@ -637,7 +643,8 @@ export async function registerOrderRoutes(
     }
     params.push(limit + 1);
     const result = await app.db.query<OrderRow>(
-      `SELECT * FROM orders WHERE ${where}
+      `SELECT *, ${cursorTsSql("created_at")} AS cursor_ts
+       FROM orders WHERE ${where}
        ORDER BY created_at ASC, id ASC LIMIT $${params.length}`,
       params,
     );
@@ -645,7 +652,7 @@ export async function registerOrderRoutes(
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: toIsoZ(page[page.length - 1].created_at)!,
+            createdAt: page[page.length - 1].cursor_ts!,
             id: page[page.length - 1].id,
           })
         : null;
@@ -668,7 +675,8 @@ export async function registerOrderRoutes(
     }
     params.push(limit + 1);
     const result = await app.db.query<TicketRow>(
-      `SELECT * FROM tickets WHERE ${where}
+      `SELECT *, ${cursorTsSql("created_at")} AS cursor_ts
+       FROM tickets WHERE ${where}
        ORDER BY created_at ASC, id ASC LIMIT $${params.length}`,
       params,
     );
@@ -676,7 +684,7 @@ export async function registerOrderRoutes(
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: toIsoZ(page[page.length - 1].created_at)!,
+            createdAt: page[page.length - 1].cursor_ts!,
             id: page[page.length - 1].id,
           })
         : null;
@@ -705,7 +713,8 @@ export async function registerOrderRoutes(
     }
     params.push(limit + 1);
     const result = await app.db.query<OrderRow>(
-      `SELECT o.* FROM orders o
+      `SELECT o.*, ${cursorTsSql("o.created_at")} AS cursor_ts
+       FROM orders o
        JOIN events e ON e.id = o.event_id
        WHERE ${where}
        ORDER BY o.created_at ASC, o.id ASC
@@ -716,7 +725,7 @@ export async function registerOrderRoutes(
     const next =
       result.rows.length > limit
         ? encodeCursor({
-            createdAt: toIsoZ(page[page.length - 1].created_at)!,
+            createdAt: page[page.length - 1].cursor_ts!,
             id: page[page.length - 1].id,
           })
         : null;
