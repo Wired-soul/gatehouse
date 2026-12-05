@@ -121,6 +121,20 @@ describe("R32–R33 refunds and ledger", () => {
     assert.equal(ledger.json().summary.gross_cents, 2000);
     assert.equal(ledger.json().summary.refunded_cents, 2000);
     assert.equal(ledger.json().summary.net_cents, 0);
+
+    // Same key after full refund replays original 201 (not invalid_order_state).
+    const replay = await app.inject({
+      method: "POST",
+      url: `/api/orgs/${ctx.orgId}/orders/${ctx.orderId}/refunds`,
+      headers: {
+        ...authHeader(ctx.owner.token),
+        "idempotency-key": "ref-2",
+      },
+      payload: { ticket_ids: [ctx.tickets[1].id] },
+    });
+    assert.equal(replay.statusCode, 201);
+    assert.equal(replay.json().order.id, full.json().order.id);
+    assert.equal(replay.json().refund.id, full.json().refund.id);
   });
 
   it("R32 staff forbidden; already_refunded; ticket_checked_in", async () => {

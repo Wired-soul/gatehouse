@@ -63,5 +63,9 @@ Wrong bodies and `5xx` responses are bugs. Write the counts in the README.
 | Addendum A schema | R49 | teams, team_members, events.team_id, webhooks.owner_user_id |
 | Teams | R50–R55, R57 | CRUD, depth/cycle, memberships, visibleEvents matrix, team_id move |
 | Orders | R26–R31 | Hold/pay/free/sold_out/idempotency/50-parallel/cancel/authz/expiry |
+| Refunds + ledger | R32–R33, R56 | Partial/full; idempotency before state; lead scope |
+| Webhooks | R40–R43 | CRUD, SSRF ranges, signed delivery |
+| Waitlist | R34 | Join/leave/me; promote; join-only sales window |
+| Reviewer | R6/R10/R32/R42 | Strict limit; signed cursors; email no-trim; refund replay; SSRF ranges |
 
 `check-compose.sh` tears the stack down when it finishes.

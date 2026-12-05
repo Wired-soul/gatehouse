@@ -48,7 +48,9 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | Error code `payload_too_large` | R3 | JSON/cover/CSV oversize | done |
 | Error code `rate_limited` | R12 | 10 wrong then correct → 429 | done |
 | Pagination default 50 max 100 clamp | R6 | pagination helper tests | done |
-| Pagination bad limit/cursor → 400 | R6 | rejects limit under 1 / unknown cursor | done |
+| Pagination bad limit/cursor → 400 | R6 | rejects limit under 1 / non-integer / forged cursor | done |
+| Pagination strict integer limit (no 1.5 / 1abc) | R6 | rejects non-integer limit strings and floats | done |
+| Pagination HMAC-signed cursors | R6 | rejects forged unsigned cursor payload | done |
 | Pagination oldest first + next_cursor | R6 | cursor pagination no repeats (3×limit=1) | done |
 | Money integer cents | R7/R24 | ticket type create with ints | done |
 | Timestamps UTC ISO with Z | R7/R20 | event response starts_at/ends_at | done |
@@ -61,6 +63,7 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | `POST /api/auth/register` | R10 | register 201 + hash stored | done |
 | Password 10–1024 chars | R10 | short password 400 | done |
 | Duplicate email case-insensitive 409 | R10 | duplicate email case-insensitive | done |
+| Email normalize lowercase only (no trim) | R10 | email with surrounding whitespace is 400 | done |
 | User never includes password/token fields | R10 | register response shape | done |
 | `POST /api/auth/login` | R11 | login success | done |
 | Login failure same message either way | R11 | identical failure messages | done |
@@ -103,10 +106,13 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | R28 pay/cancel authz 403 staff 404 outsider | R28 | staff/owner 403 outsider 404 | done |
 | R29 cancel releases; pay after expiry 409 | R29 | cancel releases; expiry marks expired | done |
 | Webhook URL private/loopback/metadata block | R42 | webhook URL rules + register reject | done |
+| Webhook URL multicast/reserved/docs + fe80::/10 | R42 | rejects multicast, reserved, docs, link-local | done |
 | Refunds + ledger | R32–R33 | partial/full; concurrent buy/refund summary | done |
+| Refund idempotency replay before order state | R32 | same key after full refund returns 201 | done |
 | Lead refunds/ledger scoped | R56 | lead refunds led; 403 unled; 404 hidden; concurrent key | done |
 | Waitlist promote | R34 | promote on refund; event cancel clears | done |
 | Waitlist sales window / event started → sales_closed | R34 | join before window or after start | done |
+| Waitlist leave + /me not sales-window gated | R34 | leave/me after join while sales_closed | done |
 | Check-in + attendees | R35–R36 | — | gap |
 | CSV import/export | R37–R38 | — | gap |
 | Cover images magic bytes + Postgres storage | R39 | body-limit auth path only | partial |

@@ -68,7 +68,8 @@ export function requireString(
 }
 
 export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+  // Lowercase only — leading/trailing whitespace stays and fails shape checks.
+  return email.toLowerCase();
 }
 
 export function isEmailShape(email: string): boolean {

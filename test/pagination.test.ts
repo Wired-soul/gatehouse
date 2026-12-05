@@ -29,6 +29,26 @@ describe("R6 pagination", () => {
     );
   });
 
+  it("rejects non-integer limit strings and floats", () => {
+    assert.throws(
+      () => parsePagination({ limit: "1.5" }),
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 400 &&
+        err.code === "validation_error",
+    );
+    assert.throws(
+      () => parsePagination({ limit: "1abc" }),
+      (err: unknown) =>
+        err instanceof AppError && err.code === "validation_error",
+    );
+    assert.throws(
+      () => parsePagination({ limit: 1.5 }),
+      (err: unknown) =>
+        err instanceof AppError && err.code === "validation_error",
+    );
+  });
+
   it("rejects a cursor the server did not issue", () => {
     assert.throws(
       () => parsePagination({ cursor: "not-issued" }),
@@ -46,5 +66,19 @@ describe("R6 pagination", () => {
     });
     const p = parsePagination({ cursor: issued });
     assert.equal(p.cursor?.id, "abc");
+  });
+
+  it("rejects a forged unsigned cursor payload", () => {
+    const body = Buffer.from(
+      JSON.stringify({ createdAt: "2026-01-01T00:00:00.000Z", id: "forged" }),
+      "utf8",
+    ).toString("base64url");
+    assert.throws(
+      () => parsePagination({ cursor: `v1:${body}.fakesig` }),
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 400 &&
+        err.code === "validation_error",
+    );
   });
 });

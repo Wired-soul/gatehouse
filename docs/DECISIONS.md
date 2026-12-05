@@ -104,6 +104,13 @@ Log a choice when you pick a behavior the spec leaves open, choose a stack, or r
 - Decision: One idempotent `migrate()` SQL block also creates `events` (with `cover_bytes` / `cover_content_type`), `ticket_types`, `orders`, `order_items`, `tickets`, `waitlist_entries`, `ledger_entries`, `idempotency_keys`, `webhooks`, and `webhook_deliveries` (outbox), with FKs/uniques and indexes aimed at public event list/detail, order detail, org orders, attendees, ledger, and outbox polling.
 - Consequences: Boot always applies the full schema. Feature slices add application code against tables that already exist.
 
+### D18. Reviewer hardening after waitlist
+
+- Status: accepted
+- Context: Post-waitlist review: refund replay after full refund; loose limit parsing; incomplete SSRF ranges; email trim; unsigned cursors.
+- Decision: (1) Refunds look up/replay idempotency keys before the order-state check, mirroring orders. (2) `limit` must be strict decimal digits / integers — `1.5` and `1abc` → 400. (3) Webhook URL blocks add multicast, reserved, benchmarking, and documentation nets; IPv6 link-local is `fe80::/10`. (4) Email normalize lowercases only (no trim). (5) Waitlist join alone enforces the sales window; leave and `/me` do not. (6) Pagination cursors are `v1:` + body + HMAC-SHA256 (secret derived at boot from `DATABASE_URL`).
+- Consequences: Replayed refund keys stay 201 after full refund; forged cursors and padded emails fail validation; SSRF denylist matches broader special-use ranges.
+
 ### D17. Compose: no env_file; fixed container PORT; restart unless-stopped
 
 - Status: accepted

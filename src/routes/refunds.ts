@@ -100,10 +100,6 @@ export async function registerRefundRoutes(
       .update(JSON.stringify(sortedIds))
       .digest("hex");
 
-    if (ord.status !== "paid" && ord.status !== "partially_refunded") {
-      throw new AppError(409, "invalid_order_state", "Order cannot be refunded");
-    }
-
     const client = await app.db.connect();
     try {
       await client.query("BEGIN");
@@ -132,6 +128,16 @@ export async function registerRefundRoutes(
         return reply
           .status(existing.rows[0].response_status)
           .send(existing.rows[0].response_body);
+      }
+
+      // After idempotency replay: same key still returns the original 201
+      // even when the order is already fully refunded.
+      if (ord.status !== "paid" && ord.status !== "partially_refunded") {
+        throw new AppError(
+          409,
+          "invalid_order_state",
+          "Order cannot be refunded",
+        );
       }
 
       await client.query(`SELECT id FROM orders WHERE id = $1 FOR UPDATE`, [

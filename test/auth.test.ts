@@ -56,6 +56,20 @@ describe("R10–R13 auth", () => {
     assert.equal(row.rows[0].password_hash.includes("password-ok-1"), false);
   });
 
+  it("R10 email with surrounding whitespace is 400 (no trim)", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email: " spaced@example.com ",
+        password: "password-ok-1",
+        name: "Spaced",
+      },
+    });
+    assert.equal(res.statusCode, 400);
+    assert.equal(errorBody(res.json()).error.code, "validation_error");
+  });
+
   it("R10 short password is 400 validation_error", async () => {
     const res = await app.inject({
       method: "POST",

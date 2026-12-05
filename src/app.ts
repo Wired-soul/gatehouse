@@ -17,6 +17,8 @@ import { registerTeamRoutes } from "./routes/teams.js";
 import { registerUploadRoutes } from "./routes/uploads.js";
 import { registerWaitlistRoutes } from "./routes/waitlist.js";
 import { registerWebhookRoutes } from "./routes/webhooks.js";
+import { setCursorHmacSecret } from "./pagination.js";
+import { createHash } from "node:crypto";
 
 export type AppOptions = {
   logger?: boolean;
@@ -54,6 +56,9 @@ export async function createApp(
 
   app.decorate("config", config);
   app.decorate("db", opts.db);
+  setCursorHmacSecret(
+    createHash("sha256").update(`cursor:${config.databaseUrl}`).digest("hex"),
+  );
 
   app.addHook("onSend", async (req, reply, payload) => {
     reply.header("X-Content-Type-Options", "nosniff");

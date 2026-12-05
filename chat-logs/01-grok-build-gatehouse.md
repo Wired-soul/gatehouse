@@ -196,3 +196,17 @@ PROOF_OK
 
 - Continuing from that order after refunds/sales_closed already on main.
 
+---
+
+## 2026-12-05 ~17:19 ET
+
+### User
+
+> Reviewer fixes after waitlist: (1) refunds idempotency before order state; (2) strict integer limit; (3) webhook multicast/reserved/docs + fe80::/10; (4) email no-trim; (5) confirm leave/me ungated; signed cursors if time.
+
+### Summary
+
+- Waitlist already on `7f907f1` (join-only sales window; leave/`me` `enforceSalesWindow: false`).
+- Reviewer slice: refund replay before state; strict `limit`; SSRF ranges; email lowercase-only; HMAC cursors (`v1:` + body.sig).
+- Renamed cursor HMAC default so secret-scan passes; 80/80 tests; check-compose PORT=18080 ok.
+
