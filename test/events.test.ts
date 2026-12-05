@@ -392,4 +392,113 @@ describe("R19–R25 events and ticket types", () => {
     });
     assert.equal(draftDetail.statusCode, 404);
   });
+
+  it("R23 cancel refunds paid tickets into ledger; pending cancelled; waitlist cleared", async () => {
+    const owner = await registerUser(app, { email: "cx@example.com" });
+    const buyer = await registerUser(app, { email: "cxb@example.com" });
+    const waiter = await registerUser(app, { email: "cxw@example.com" });
+    const org = await createOrg(app, owner.token, "cx-org");
+    const created = await app.inject({
+      method: "POST",
+      url: `/api/orgs/${org.id}/events`,
+      headers: authHeader(owner.token),
+      payload: {
+        title: "CancelMe",
+        description: "",
+        timezone: "UTC",
+        starts_at_local: futureStart,
+        ends_at_local: futureEnd,
+      },
+    });
+    const eventId = created.json().event.id as string;
+    const tt = await app.inject({
+      method: "POST",
+      url: `/api/orgs/${org.id}/events/${eventId}/ticket-types`,
+      headers: authHeader(owner.token),
+      payload: { name: "GA", price_cents: 1500, quantity: 2 },
+    });
+    const ttId = tt.json().ticket_type.id as string;
+    await app.inject({
+      method: "POST",
+      url: `/api/orgs/${org.id}/events/${eventId}/publish`,
+      headers: authHeader(owner.token),
+    });
+
+    const paid = await app.inject({
+      method: "POST",
+      url: `/api/events/${eventId}/orders`,
+      headers: {
+        ...authHeader(buyer.token),
+        "idempotency-key": "cx-paid",
+      },
+      payload: { items: [{ ticket_type_id: ttId, quantity: 1 }] },
+    });
+    assert.equal(paid.statusCode, 201);
+    const pay = await app.inject({
+      method: "POST",
+      url: `/api/orders/${paid.json().order.id}/pay`,
+      headers: authHeader(buyer.token),
+      payload: { card_number: "4242424242424242" },
+    });
+    assert.equal(pay.statusCode, 200);
+
+    const pending = await app.inject({
+      method: "POST",
+      url: `/api/events/${eventId}/orders`,
+      headers: {
+        ...authHeader(buyer.token),
+        "idempotency-key": "cx-pend",
+      },
+      payload: { items: [{ ticket_type_id: ttId, quantity: 1 }] },
+    });
+    assert.equal(pending.statusCode, 201);
+
+    // Waitlist may not be wired yet; insert a row to prove cancel clears it.
+    await db.query(
+      `INSERT INTO waitlist_entries (ticket_type_id, user_id)
+       VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+      [ttId, waiter.user.id],
+    );
+
+    const cancel = await app.inject({
+      method: "POST",
+      url: `/api/orgs/${org.id}/events/${eventId}/cancel`,
+      headers: authHeader(owner.token),
+    });
+    assert.equal(cancel.statusCode, 200);
+
+    const paidOrder = await db.query<{ status: string }>(
+      `SELECT status FROM orders WHERE id = $1`,
+      [paid.json().order.id],
+    );
+    assert.equal(paidOrder.rows[0].status, "refunded");
+    const pendOrder = await db.query<{ status: string }>(
+      `SELECT status FROM orders WHERE id = $1`,
+      [pending.json().order.id],
+    );
+    assert.equal(pendOrder.rows[0].status, "cancelled");
+
+    const voids = await db.query<{ n: string }>(
+      `SELECT COUNT(*)::text AS n FROM tickets
+       WHERE event_id = $1 AND status = 'void'`,
+      [eventId],
+    );
+    assert.equal(Number.parseInt(voids.rows[0].n, 10) >= 1, true);
+
+    const ledger = await app.inject({
+      method: "GET",
+      url: `/api/orgs/${org.id}/ledger`,
+      headers: authHeader(owner.token),
+    });
+    assert.equal(ledger.statusCode, 200);
+    assert.equal(ledger.json().summary.gross_cents, 1500);
+    assert.equal(ledger.json().summary.refunded_cents, 1500);
+    assert.equal(ledger.json().summary.net_cents, 0);
+
+    const wait = await db.query<{ n: string }>(
+      `SELECT COUNT(*)::text AS n FROM waitlist_entries WHERE ticket_type_id = $1`,
+      [ttId],
+    );
+    assert.equal(wait.rows[0].n, "0");
+  });
 });

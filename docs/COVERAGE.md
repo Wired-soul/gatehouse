@@ -86,7 +86,7 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | PATCH only sent fields; cancelled → event_cancelled | R21 | patch, publish, cancel | done |
 | Publish needs ticket type; republish no-op | R22 | patch, publish, cancel | done |
 | Cancel owner only; staff 403 | R23 | patch, publish, cancel | done |
-| Cancel voids/clears waitlist (refunds/webhooks later) | R23 | cancel path partial | partial |
+| Cancel voids/clears waitlist + refund ledger | R23 | cancel refunds paid tickets into ledger | done |
 | Ticket type bounds + default max_per_order 10 | R24 | remaining and quantity_below_sold | done |
 | `remaining` = qty − sold − held | R24 | remaining and quantity_below_sold | done |
 | quantity below sold+held → 409 | R24 | quantity_below_sold | done |

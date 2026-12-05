@@ -30,6 +30,7 @@ import {
   requireObject,
   requireString,
 } from "../validate.js";
+import { enqueueWebhookEvent } from "../webhooks/outbox.js";
 
 type EventRow = {
   id: string;
@@ -472,16 +473,75 @@ export async function registerEventRoutes(
         throw new AppError(409, "event_cancelled", "Event is cancelled");
       }
 
+      // Lock paid orders, then sum prices of tickets that will be newly voided.
+      await client.query(
+        `SELECT id FROM orders
+         WHERE event_id = $1 AND status IN ('paid', 'partially_refunded')
+         ORDER BY id ASC FOR UPDATE`,
+        [eventId],
+      );
+      const refundable = await client.query<{
+        order_id: string;
+        amount: string;
+      }>(
+        `SELECT o.id AS order_id,
+                COALESCE(SUM(oi.unit_price_cents), 0)::text AS amount
+         FROM orders o
+         JOIN tickets t ON t.order_id = o.id
+         JOIN order_items oi
+           ON oi.order_id = o.id AND oi.ticket_type_id = t.ticket_type_id
+         WHERE o.event_id = $1
+           AND o.status IN ('paid', 'partially_refunded')
+           AND t.status <> 'void'
+         GROUP BY o.id
+         ORDER BY o.id ASC`,
+        [eventId],
+      );
+
       await client.query(
         `UPDATE tickets SET status = 'void'
          WHERE event_id = $1 AND status <> 'void'`,
         [eventId],
       );
+
+      for (const row of refundable.rows) {
+        const amount = Number.parseInt(row.amount, 10);
+        await client.query(
+          `UPDATE orders SET status = 'refunded' WHERE id = $1`,
+          [row.order_id],
+        );
+        if (amount > 0) {
+          const refundId = newId();
+          await client.query(
+            `INSERT INTO ledger_entries (id, org_id, order_id, type, amount_cents)
+             VALUES ($1,$2,$3,'refund',$4)`,
+            [refundId, orgId, row.order_id, amount],
+          );
+          await enqueueWebhookEvent(client, {
+            orgId,
+            eventType: "order.refunded",
+            deliveryKey: `order.refunded:${row.order_id}:cancel:${eventId}`,
+            eventTeamId: event.team_id,
+            payload: {
+              id: `order.refunded:${row.order_id}:cancel:${eventId}`,
+              type: "order.refunded",
+              created_at: new Date().toISOString(),
+              data: {
+                order_id: row.order_id,
+                amount_cents: amount,
+                reason: "event_cancelled",
+              },
+            },
+          });
+        }
+      }
+
       await client.query(
         `UPDATE orders SET status = 'cancelled'
          WHERE event_id = $1 AND status = 'pending'`,
         [eventId],
       );
+      // Event cancel clears waitlist with no promotions (R29 exception).
       await client.query(
         `DELETE FROM waitlist_entries
          WHERE ticket_type_id IN (
@@ -489,11 +549,23 @@ export async function registerEventRoutes(
          )`,
         [eventId],
       );
-      // Paid refunds + webhooks land with the payments/webhooks slices.
       await client.query(
         `UPDATE events SET status = 'cancelled' WHERE id = $1`,
         [eventId],
       );
+
+      await enqueueWebhookEvent(client, {
+        orgId,
+        eventType: "event.cancelled",
+        deliveryKey: `event.cancelled:${eventId}`,
+        eventTeamId: event.team_id,
+        payload: {
+          id: `event.cancelled:${eventId}`,
+          type: "event.cancelled",
+          created_at: new Date().toISOString(),
+          data: { event: serializeEvent(event) },
+        },
+      });
       await client.query("COMMIT");
     } catch (err) {
       await client.query("ROLLBACK");
