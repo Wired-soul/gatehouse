@@ -3,6 +3,7 @@ import { loadConfig } from "./config.js";
 import { createPool, waitForDb } from "./db.js";
 import { migrate } from "./migrate.js";
 import { startExpirySweeper } from "./orders/expire.js";
+import { startWebhookWorker } from "./webhooks/worker.js";
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -12,9 +13,11 @@ async function main(): Promise<void> {
 
   const app = await createApp({ config, db: pool, logger: true });
   const sweeper = startExpirySweeper(app);
+  const webhookWorker = startWebhookWorker(app);
 
   const close = async () => {
     clearInterval(sweeper);
+    clearInterval(webhookWorker);
     await app.close();
     await pool.end();
   };

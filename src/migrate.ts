@@ -273,6 +273,17 @@ CREATE INDEX IF NOT EXISTS webhook_deliveries_outbox_idx
   WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS webhook_deliveries_webhook_created_idx
   ON webhook_deliveries(webhook_id, created_at ASC, id ASC);
+
+-- One row per HTTP attempt (deliveries list).
+CREATE TABLE IF NOT EXISTS webhook_delivery_attempts (
+  id TEXT PRIMARY KEY,
+  delivery_id TEXT NOT NULL REFERENCES webhook_deliveries(id) ON DELETE CASCADE,
+  webhook_id TEXT NOT NULL REFERENCES webhooks(id) ON DELETE CASCADE,
+  status_code INTEGER,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS webhook_attempts_webhook_created_idx
+  ON webhook_delivery_attempts(webhook_id, created_at ASC, id ASC);
 `;
 
 export async function migrate(db: Db): Promise<void> {

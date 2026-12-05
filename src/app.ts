@@ -15,6 +15,7 @@ import { registerOrgRoutes } from "./routes/orgs.js";
 import { registerRefundRoutes } from "./routes/refunds.js";
 import { registerTeamRoutes } from "./routes/teams.js";
 import { registerUploadRoutes } from "./routes/uploads.js";
+import { registerWebhookRoutes } from "./routes/webhooks.js";
 
 export type AppOptions = {
   logger?: boolean;
@@ -82,6 +83,7 @@ export async function createApp(
   await registerEventRoutes(app);
   await registerOrderRoutes(app);
   await registerRefundRoutes(app);
+  await registerWebhookRoutes(app);
   await registerUploadRoutes(app);
 
   app.setNotFoundHandler((_req, reply) => {

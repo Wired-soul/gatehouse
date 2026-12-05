@@ -102,14 +102,14 @@ One row per rule in `docs/SPEC.md` (and later `docs/ADDENDUM-A.md`). Status: `do
 | R27 concurrent same key = one order | R27 | 10 concurrent same key | done |
 | R28 pay/cancel authz 403 staff 404 outsider | R28 | staff/owner 403 outsider 404 | done |
 | R29 cancel releases; pay after expiry 409 | R29 | cancel releases; expiry marks expired | done |
-| Webhook URL private/loopback/metadata block | R42 | — | gap |
+| Webhook URL private/loopback/metadata block | R42 | webhook URL rules + register reject | done |
 | Refunds + ledger | R32–R33 | partial/full; concurrent buy/refund summary | done |
 | Lead refunds/ledger scoped | R56 | lead refunds led; 403 unled; 404 hidden; concurrent key | done |
 | Waitlist promote | R34 | — | gap |
 | Check-in + attendees | R35–R36 | — | gap |
 | CSV import/export | R37–R38 | — | gap |
 | Cover images magic bytes + Postgres storage | R39 | body-limit auth path only | partial |
-| Webhooks HMAC / retries / SSRF | R40–R43 | — | gap |
+| Webhooks HMAC / retries / SSRF | R40–R43 | CRUD + signed order.paid delivery | done |
 | Load p95 < 500ms R44 routes | R44 | schema indexes present; load-check later | partial |
 | No secret leakage | R45 | secret-scan script | partial |
 | Safe HTTP headers (nosniff, no-referrer, DENY; no-store with Auth) | R45 | security-headers tests | done |

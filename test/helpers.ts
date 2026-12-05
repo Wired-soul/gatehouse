@@ -29,7 +29,9 @@ export async function resetDb(db: Db): Promise<void> {
   `);
 }
 
-export async function buildApp(): Promise<{
+export async function buildApp(
+  opts: { env?: NodeJS.Dict<string> } = {},
+): Promise<{
   app: FastifyInstance;
   db: Db;
 }> {
@@ -38,7 +40,7 @@ export async function buildApp(): Promise<{
   const app = await createApp({
     logger: false,
     db,
-    env: { DATABASE_URL },
+    env: { DATABASE_URL, ...(opts.env ?? {}) },
   });
   return { app, db };
 }

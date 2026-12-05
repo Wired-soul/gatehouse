@@ -15,6 +15,7 @@ import {
   encodeCursor,
   parsePagination,
 } from "../pagination.js";
+import { enqueueWebhookEvent } from "../webhooks/outbox.js";
 import { rejectUnknownFields, requireObject } from "../validate.js";
 
 function idempotencyKeyFromHeader(
@@ -250,6 +251,20 @@ export async function registerRefundRoutes(
           created_at: new Date(updated.rows[0].created_at).toISOString(),
         },
       };
+
+      const actionId = `order.refunded:${refundId}`;
+      await enqueueWebhookEvent(client, {
+        orgId,
+        eventType: "order.refunded",
+        deliveryKey: actionId,
+        eventTeamId: event.rows[0].team_id,
+        payload: {
+          id: actionId,
+          type: "order.refunded",
+          created_at: new Date().toISOString(),
+          data: responseBody,
+        },
+      });
 
       await client.query(
         `INSERT INTO idempotency_keys (

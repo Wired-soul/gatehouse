@@ -13,6 +13,7 @@ import {
   encodeCursor,
   parsePagination,
 } from "../pagination.js";
+import { enqueueWebhookEvent } from "../webhooks/outbox.js";
 import {
   rejectUnknownFields,
   requireInt,
@@ -450,6 +451,31 @@ export async function registerOrderRoutes(
           user.name,
           items,
         );
+        const eventMeta = await client.query<{
+          org_id: string;
+          team_id: string | null;
+        }>(`SELECT org_id, team_id FROM events WHERE id = $1`, [eventId]);
+        const actionId = `order.paid:${orderId}`;
+        const orderRow = (await loadOrder(client, orderId))!;
+        await enqueueWebhookEvent(client, {
+          orgId: eventMeta.rows[0].org_id,
+          eventType: "order.paid",
+          deliveryKey: actionId,
+          eventTeamId: eventMeta.rows[0].team_id,
+          payload: {
+            id: actionId,
+            type: "order.paid",
+            created_at: new Date().toISOString(),
+            data: {
+              order: serializeOrder(orderRow),
+              tickets: tickets.map((t) => {
+                const s = serializeTicket(t);
+                const { code: _c, ...rest } = s;
+                return rest;
+              }),
+            },
+          },
+        });
       }
 
       const order = (await loadOrder(client, orderId))!;
@@ -546,6 +572,32 @@ export async function registerOrderRoutes(
          VALUES ($1,$2,$3,'payment',$4)`,
         [newId(), org.rows[0].org_id, orderId, order.total_cents],
       );
+
+      const paidOrder = (await loadOrder(client, orderId))!;
+      const eventMeta = await client.query<{ team_id: string | null }>(
+        `SELECT team_id FROM events WHERE id = $1`,
+        [order.event_id],
+      );
+      const actionId = `order.paid:${orderId}`;
+      await enqueueWebhookEvent(client, {
+        orgId: org.rows[0].org_id,
+        eventType: "order.paid",
+        deliveryKey: actionId,
+        eventTeamId: eventMeta.rows[0]?.team_id ?? null,
+        payload: {
+          id: actionId,
+          type: "order.paid",
+          created_at: new Date().toISOString(),
+          data: {
+            order: serializeOrder(paidOrder),
+            tickets: tickets.map((t) => {
+              const s = serializeTicket(t);
+              const { code: _c, ...rest } = s;
+              return rest;
+            }),
+          },
+        },
+      });
 
       await client.query("COMMIT");
       const updated = (await loadOrder(app.db, orderId))!;
